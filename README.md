@@ -1,5 +1,7 @@
 # Svarog — AFSIM 2.9 可视化场景与行为树编辑器
 
+**开发过程中使用了Gemini进行协助开发**
+
 **Svarog** 是基于原 NewSim 桌面框架独立派生出的 **AFSIM** 专用可视化编辑工作台，采用 **Tauri v2 + Rust + React + MapLibre GL** 构建，专注于可视化态势布势、多航路点绘制、行为树编排与模块化 `.txt` 工程导出。
 
 ---
