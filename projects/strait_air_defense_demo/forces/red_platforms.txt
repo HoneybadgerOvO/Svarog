@@ -1,0 +1,47 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Forces: OPFOR (红方)
+// ============================================================================
+
+platform Red_J16_CAP J16_CAP_TYPE
+   side red
+   icon su-27
+   commander Red_EW_North
+   heading 270 deg
+   use_route RT_Red_J16_CAP
+   edit sensor primary_radar
+      maximum_range 185 km
+   end_sensor
+   edit weapon primary_wpn
+      quantity 6
+   end_weapon
+   add processor bt_bvr_crank_drag bvr_crank_drag_PROC
+   end_processor
+end_platform
+
+platform Red_SA10_Battery SA10_SAM_TYPE
+   side red
+   icon sam
+   commander Red_EW_North
+   heading 270 deg
+   position 24.360n 120.420e
+   altitude 20 m agl
+   edit sensor primary_radar
+      maximum_range 180 km
+   end_sensor
+   edit weapon primary_wpn
+      quantity 16
+   end_weapon
+   add processor bt_iads_defend iads_defend_PROC
+   end_processor
+end_platform
+
+platform Red_EW_North EW_RADAR_TYPE
+   side red
+   icon radar
+   heading 270 deg
+   position 24.640n 120.520e
+   altitude 120 m agl
+   edit sensor primary_radar
+      maximum_range 340 km
+   end_sensor
+end_platform

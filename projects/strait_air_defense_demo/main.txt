@@ -1,0 +1,19 @@
+// ============================================================================
+// Svarog AFSIM 2.9 Modular Scenario Entry: strait_air_defense_demo
+// Export Mode: standalone_modular
+// ============================================================================
+
+file_path .
+
+// Modular scenario includes (ordered by AFSIM dependency)
+include_once types/signatures.txt
+include_once types/sensors.txt
+include_once types/weapons.txt
+include_once behaviors/behaviors.txt
+include_once types/platform_types.txt
+include_once zones/zones.txt
+include_once routes/routes.txt
+include_once forces/blue_platforms.txt
+include_once forces/red_platforms.txt
+include_once scripts/events.txt
+include_once config/simulation.txt

@@ -1,0 +1,284 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Behavior Trees (behaviors/behaviors.txt)
+// ============================================================================
+
+// ============================================================================
+// Behavior Tree: bvr_crank_drag
+// @svarog-bt-meta {"name":"bvr_crank_drag","rootId":"b_root","nodes":[{"id":"b_root","type":"selector","label":"BVR 战斗机条令","x":330,"y":24,"children":["b_def","b_crk","b_atk","b_cap"]},{"id":"b_def","type":"sequence","label":"导弹告警规避","x":40,"y":150,"children":["b_rwr","b_notch"]},{"id":"b_rwr","type":"condition","key":"rwr_launch_or_lock","label":"RWR 发射告警","x":10,"y":295,"children":[]},{"id":"b_notch","type":"action","key":"execute_notch_and_chaff","label":"Notch + 抛箔条","x":185,"y":295,"children":[]},{"id":"b_crk","type":"sequence","label":"Crank 雷达维持","x":265,"y":150,"children":["b_mif","b_not_mar","b_crank"]},{"id":"b_mif","type":"condition","key":"has_missile_in_flight","label":"本机导弹在飞","x":240,"y":425,"children":[]},{"id":"b_not_mar","type":"inverter","label":"未进 MAR","x":420,"y":295,"children":["b_mar"]},{"id":"b_mar","type":"condition","key":"has_threat_within_mar","label":"威胁进 MAR","x":420,"y":425,"children":[]},{"id":"b_crank","type":"action","key":"execute_crank","label":"45° Crank","x":605,"y":295,"children":[]},{"id":"b_atk","type":"sequence","label":"中距迎敌发射","x":515,"y":150,"children":["b_dlz","b_ammo","b_fire"]},{"id":"b_dlz","type":"condition","key":"has_confirmed_hostile_in_dlz","label":"DLZ 内敌机","x":645,"y":425,"children":[]},{"id":"b_ammo","type":"condition","key":"has_ammo","label":"尚有中距弹","x":825,"y":425,"children":[]},{"id":"b_fire","type":"action","key":"fire_best_hostile","label":"发射 AIM-120","x":1000,"y":425,"children":[]},{"id":"b_cap","type":"action","key":"follow_cap_route","label":"巡航警戒","x":760,"y":150,"children":[]}]}
+// ============================================================================
+behavior bvr_crank_drag__b_rwr
+   // RWR 发射告警 (condition: rwr_launch_or_lock)
+   precondition
+      return PLATFORM.AuxDataBool("rwr_threat_active");
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior bvr_crank_drag__b_notch
+   // Notch + 抛箔条 (action: execute_notch_and_chaff)
+   precondition
+      return true;
+   end_precondition
+   execute
+      PLATFORM.TurnToHeading(PLATFORM.Heading() + 90.0);
+      return Success();
+   end_execute
+end_behavior
+
+behavior bvr_crank_drag__b_mif
+   // 本机导弹在飞 (condition: has_missile_in_flight)
+   precondition
+      return PLATFORM.AuxDataInt("active_missiles") > 0;
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior bvr_crank_drag__b_mar
+   // 威胁进 MAR (condition: has_threat_within_mar)
+   precondition
+      return PLATFORM.MasterTrackList().Count() > 0;
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior bvr_crank_drag__b_crank
+   // 45° Crank (action: execute_crank)
+   precondition
+      return true;
+   end_precondition
+   execute
+      PLATFORM.TurnToHeading(PLATFORM.Heading() + 45.0);
+      return Success();
+   end_execute
+end_behavior
+
+behavior bvr_crank_drag__b_dlz
+   // DLZ 内敌机 (condition: has_confirmed_hostile_in_dlz)
+   precondition
+      return PLATFORM.MasterTrackList().Count() > 0;
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior bvr_crank_drag__b_ammo
+   // 尚有中距弹 (condition: has_ammo)
+   precondition
+      return (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0);
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior bvr_crank_drag__b_fire
+   // 发射 AIM-120 (action: fire_best_hostile)
+   precondition
+      return true;
+   end_precondition
+   execute
+      if (PLATFORM.MasterTrackList().Count() > 0 && PLATFORM.WeaponCount() > 0) { PLATFORM.WeaponEntry(0).Fire(PLATFORM.MasterTrackList().Entry(0)); }
+      return Success();
+   end_execute
+end_behavior
+
+behavior bvr_crank_drag__b_cap
+   // 巡航警戒 (action: follow_cap_route)
+   precondition
+      return true;
+   end_precondition
+   execute
+      PLATFORM.FollowRoute(PLATFORM.Route());
+      return Success();
+   end_execute
+end_behavior
+
+processor bvr_crank_drag_PROC WSF_SCRIPT_PROCESSOR
+   update_interval 1.0 sec
+   behavior_tree
+      selector
+         sequence
+            behavior_node bvr_crank_drag__b_rwr
+            behavior_node bvr_crank_drag__b_notch
+         end_sequence
+         sequence
+            behavior_node bvr_crank_drag__b_mif
+            sequence // inverter: 未进 MAR
+               behavior_node bvr_crank_drag__b_mar
+            end_sequence
+            behavior_node bvr_crank_drag__b_crank
+         end_sequence
+         sequence
+            behavior_node bvr_crank_drag__b_dlz
+            behavior_node bvr_crank_drag__b_ammo
+            behavior_node bvr_crank_drag__b_fire
+         end_sequence
+         behavior_node bvr_crank_drag__b_cap
+      end_selector
+   end_behavior_tree
+end_processor
+
+// ============================================================================
+// Behavior Tree: sead_wild_weasel
+// @svarog-bt-meta {"name":"sead_wild_weasel","rootId":"n_root","nodes":[{"id":"n_root","type":"selector","label":"SEAD 顶层决策","x":340,"y":24,"children":["n_def","n_atk","n_route"]},{"id":"n_def","type":"sequence","label":"防空威胁规避","x":60,"y":150,"children":["n_rwr","n_notch"]},{"id":"n_rwr","type":"condition","key":"rwr_launch_or_lock","label":"RWR 锁定/发射","x":10,"y":290,"children":[]},{"id":"n_notch","type":"action","key":"execute_notch_and_chaff","label":"Notch + 抛箔条","x":195,"y":290,"children":[]},{"id":"n_atk","type":"sequence","label":"HARM 反辐射打击","x":340,"y":150,"children":["n_dlz","n_ammo","n_fire"]},{"id":"n_dlz","type":"condition","key":"has_confirmed_hostile_in_dlz","label":"射程内辐射源","x":380,"y":290,"children":[]},{"id":"n_ammo","type":"condition","key":"has_ammo","label":"尚有 HARM","x":560,"y":290,"children":[]},{"id":"n_fire","type":"action","key":"fire_best_hostile","label":"发射 HARM","x":740,"y":290,"children":[]},{"id":"n_route","type":"action","key":"follow_cap_route","label":"按航线突防","x":640,"y":150,"children":[]}]}
+// ============================================================================
+behavior sead_wild_weasel__n_rwr
+   // RWR 锁定/发射 (condition: rwr_launch_or_lock)
+   precondition
+      return PLATFORM.AuxDataBool("rwr_threat_active");
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior sead_wild_weasel__n_notch
+   // Notch + 抛箔条 (action: execute_notch_and_chaff)
+   precondition
+      return true;
+   end_precondition
+   execute
+      PLATFORM.TurnToHeading(PLATFORM.Heading() + 90.0);
+      return Success();
+   end_execute
+end_behavior
+
+behavior sead_wild_weasel__n_dlz
+   // 射程内辐射源 (condition: has_confirmed_hostile_in_dlz)
+   precondition
+      return PLATFORM.MasterTrackList().Count() > 0;
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior sead_wild_weasel__n_ammo
+   // 尚有 HARM (condition: has_ammo)
+   precondition
+      return (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0);
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior sead_wild_weasel__n_fire
+   // 发射 HARM (action: fire_best_hostile)
+   precondition
+      return true;
+   end_precondition
+   execute
+      if (PLATFORM.MasterTrackList().Count() > 0 && PLATFORM.WeaponCount() > 0) { PLATFORM.WeaponEntry(0).Fire(PLATFORM.MasterTrackList().Entry(0)); }
+      return Success();
+   end_execute
+end_behavior
+
+behavior sead_wild_weasel__n_route
+   // 按航线突防 (action: follow_cap_route)
+   precondition
+      return true;
+   end_precondition
+   execute
+      PLATFORM.FollowRoute(PLATFORM.Route());
+      return Success();
+   end_execute
+end_behavior
+
+processor sead_wild_weasel_PROC WSF_SCRIPT_PROCESSOR
+   update_interval 1.0 sec
+   behavior_tree
+      selector
+         sequence
+            behavior_node sead_wild_weasel__n_rwr
+            behavior_node sead_wild_weasel__n_notch
+         end_sequence
+         sequence
+            behavior_node sead_wild_weasel__n_dlz
+            behavior_node sead_wild_weasel__n_ammo
+            behavior_node sead_wild_weasel__n_fire
+         end_sequence
+         behavior_node sead_wild_weasel__n_route
+      end_selector
+   end_behavior_tree
+end_processor
+
+// ============================================================================
+// Behavior Tree: iads_defend
+// @svarog-bt-meta {"name":"iads_defend","rootId":"i_root","nodes":[{"id":"i_root","type":"selector","label":"IADS 防空阵地","x":260,"y":30,"children":["i_emcon","i_fire_seq"]},{"id":"i_emcon","type":"sequence","label":"反 ARM 抗毁静默","x":80,"y":170,"children":["i_arm","i_off"]},{"id":"i_arm","type":"condition","key":"rwr_arm_inbound","label":"ARM 来袭告警","x":20,"y":320,"children":[]},{"id":"i_off","type":"action","key":"execute_emcon_shutdown","label":"EMCON 关机","x":200,"y":320,"children":[]},{"id":"i_fire_seq","type":"sequence","label":"拦截来袭目标","x":440,"y":170,"children":["i_dlz","i_ammo","i_fire"]},{"id":"i_dlz","type":"condition","key":"has_confirmed_hostile_in_dlz","label":"DLZ 内确认目标","x":390,"y":320,"children":[]},{"id":"i_ammo","type":"condition","key":"has_ammo","label":"尚有防空弹","x":570,"y":320,"children":[]},{"id":"i_fire","type":"action","key":"fire_best_hostile","label":"发射防空弹","x":750,"y":320,"children":[]}]}
+// ============================================================================
+behavior iads_defend__i_arm
+   // ARM 来袭告警 (condition: rwr_arm_inbound)
+   precondition
+      return PLATFORM.AuxDataBool("arm_inbound");
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior iads_defend__i_off
+   // EMCON 关机 (action: execute_emcon_shutdown)
+   precondition
+      return true;
+   end_precondition
+   execute
+      if (PLATFORM.SensorCount() > 0) { PLATFORM.SensorEntry(0).TurnOff(); }
+      return Success();
+   end_execute
+end_behavior
+
+behavior iads_defend__i_dlz
+   // DLZ 内确认目标 (condition: has_confirmed_hostile_in_dlz)
+   precondition
+      return PLATFORM.MasterTrackList().Count() > 0;
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior iads_defend__i_ammo
+   // 尚有防空弹 (condition: has_ammo)
+   precondition
+      return (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0);
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior iads_defend__i_fire
+   // 发射防空弹 (action: fire_best_hostile)
+   precondition
+      return true;
+   end_precondition
+   execute
+      if (PLATFORM.MasterTrackList().Count() > 0 && PLATFORM.WeaponCount() > 0) { PLATFORM.WeaponEntry(0).Fire(PLATFORM.MasterTrackList().Entry(0)); }
+      return Success();
+   end_execute
+end_behavior
+
+processor iads_defend_PROC WSF_SCRIPT_PROCESSOR
+   update_interval 1.0 sec
+   behavior_tree
+      selector
+         sequence
+            behavior_node iads_defend__i_arm
+            behavior_node iads_defend__i_off
+         end_sequence
+         sequence
+            behavior_node iads_defend__i_dlz
+            behavior_node iads_defend__i_ammo
+            behavior_node iads_defend__i_fire
+         end_sequence
+      end_selector
+   end_behavior_tree
+end_processor

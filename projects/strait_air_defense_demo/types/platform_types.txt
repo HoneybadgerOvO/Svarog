@@ -1,0 +1,136 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Platform Types (types/platform_types.txt)
+// ============================================================================
+
+comm SVAROG_TACTICAL_COMM WSF_COMM_TRANSCEIVER
+   network_name LINK16_NET
+   transfer_rate 256 kbits/sec
+end_comm
+
+platform_type F16C_CAP_TYPE WSF_PLATFORM
+   spatial_domain air
+   icon f-16
+   radar_signature F16C_CAP_TYPE_RADAR_SIG
+   infrared_signature F16C_CAP_TYPE_IR_SIG
+   mover WSF_AIR_MOVER
+      default_radial_acceleration 5.0 g
+      default_linear_acceleration 1.5 g
+      maximum_speed 260 m/s
+   end_mover
+   comm tactical_comm SVAROG_TACTICAL_COMM
+      network_name LINK16_NET
+   end_comm
+   sensor primary_radar APG68_RADAR
+      on
+   end_sensor
+   weapon primary_wpn AIM120C_AAM
+      quantity 4
+   end_weapon
+   processor track_mgr WSF_TRACK_PROCESSOR
+      purge_interval 60 sec
+   end_processor
+end_platform_type
+
+platform_type F16CJ_SEAD_TYPE WSF_PLATFORM
+   spatial_domain air
+   icon f-16
+   radar_signature F16CJ_SEAD_TYPE_RADAR_SIG
+   infrared_signature F16CJ_SEAD_TYPE_IR_SIG
+   mover WSF_AIR_MOVER
+      default_radial_acceleration 5.0 g
+      default_linear_acceleration 1.5 g
+      maximum_speed 255 m/s
+   end_mover
+   comm tactical_comm SVAROG_TACTICAL_COMM
+      network_name LINK16_NET
+   end_comm
+   sensor primary_radar APG68_RADAR
+      on
+   end_sensor
+   weapon primary_wpn AGM88_HARM
+      quantity 4
+   end_weapon
+   processor track_mgr WSF_TRACK_PROCESSOR
+      purge_interval 60 sec
+   end_processor
+end_platform_type
+
+platform_type E2D_AEW_TYPE WSF_PLATFORM
+   spatial_domain air
+   icon e-2
+   radar_signature E2D_AEW_TYPE_RADAR_SIG
+   infrared_signature E2D_AEW_TYPE_IR_SIG
+   mover WSF_AIR_MOVER
+      default_radial_acceleration 5.0 g
+      default_linear_acceleration 1.5 g
+      maximum_speed 180 m/s
+   end_mover
+   comm tactical_comm SVAROG_TACTICAL_COMM
+      network_name LINK16_NET
+   end_comm
+   sensor primary_radar APY9_AEW_RADAR
+      on
+   end_sensor
+   processor track_mgr WSF_TRACK_PROCESSOR
+      purge_interval 60 sec
+   end_processor
+end_platform_type
+
+platform_type J16_CAP_TYPE WSF_PLATFORM
+   spatial_domain air
+   icon su-27
+   radar_signature J16_CAP_TYPE_RADAR_SIG
+   infrared_signature J16_CAP_TYPE_IR_SIG
+   mover WSF_AIR_MOVER
+      default_radial_acceleration 5.0 g
+      default_linear_acceleration 1.5 g
+      maximum_speed 265 m/s
+   end_mover
+   comm tactical_comm SVAROG_TACTICAL_COMM
+      network_name RED_IADS_NET
+   end_comm
+   sensor primary_radar RED_AESA_RADAR
+      on
+   end_sensor
+   weapon primary_wpn PL15_AAM
+      quantity 6
+   end_weapon
+   processor track_mgr WSF_TRACK_PROCESSOR
+      purge_interval 60 sec
+   end_processor
+end_platform_type
+
+platform_type SA10_SAM_TYPE WSF_PLATFORM
+   spatial_domain land
+   icon sam
+   radar_signature SA10_SAM_TYPE_RADAR_SIG
+   infrared_signature SA10_SAM_TYPE_IR_SIG
+   comm tactical_comm SVAROG_TACTICAL_COMM
+      network_name RED_IADS_NET
+   end_comm
+   sensor primary_radar FLAP_LID_RADAR
+      on
+   end_sensor
+   weapon primary_wpn SA10_SAM
+      quantity 16
+   end_weapon
+   processor track_mgr WSF_TRACK_PROCESSOR
+      purge_interval 60 sec
+   end_processor
+end_platform_type
+
+platform_type EW_RADAR_TYPE WSF_PLATFORM
+   spatial_domain land
+   icon radar
+   radar_signature EW_RADAR_TYPE_RADAR_SIG
+   infrared_signature EW_RADAR_TYPE_IR_SIG
+   comm tactical_comm SVAROG_TACTICAL_COMM
+      network_name RED_IADS_NET
+   end_comm
+   sensor primary_radar LONG_RANGE_EW_RADAR
+      on
+   end_sensor
+   processor track_mgr WSF_TRACK_PROCESSOR
+      purge_interval 60 sec
+   end_processor
+end_platform_type

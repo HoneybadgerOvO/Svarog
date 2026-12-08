@@ -1,0 +1,53 @@
+// Svarog Built-in AFSIM 2.9 Type Library Sample
+// Place your own .txt type definitions in Svarog/library/ or add external paths in the UI.
+
+radar_signature F35_STEALTH_SIG
+   constant 0.01 m2
+end_radar_signature
+
+sensor APG81_AESA_RADAR WSF_RADAR_SENSOR
+   frame_time 1.5 sec
+   maximum_range 210 km
+   one_m2_detect_range 160 km
+   transmitter
+      power 65 kW
+      frequency 9.8 ghz
+      antenna_gain 35 db
+   end_transmitter
+   receiver
+      bandwidth 2.5 mhz
+      noise_figure 2.8 db
+   end_receiver
+   reports_location
+   reports_velocity
+   reports_side
+end_sensor
+
+weapon AIM120D_AAM WSF_EXPLICIT_WEAPON
+   quantity 6
+   maximum_range 160 km
+   firing_delay 1.5 sec
+end_weapon
+
+platform_type F35A_LIGHTNING WSF_PLATFORM
+   spatial_domain air
+   icon f-35
+   radar_signature F35_STEALTH_SIG
+   mover WSF_AIR_MOVER
+      maximum_speed 295 m/s
+   end_mover
+   sensor primary_radar APG81_AESA_RADAR
+      on
+   end_sensor
+   weapon primary_wpn AIM120D_AAM
+      quantity 6
+   end_weapon
+end_platform_type
+
+platform_type HQ9B_SAM_BATTERY WSF_PLATFORM
+   spatial_domain land
+   icon sam
+   sensor sam_radar APG81_AESA_RADAR
+      on
+   end_sensor
+end_platform_type

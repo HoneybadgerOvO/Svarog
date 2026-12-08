@@ -1,0 +1,51 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Signatures (types/signatures.txt)
+// ============================================================================
+
+radar_signature F16C_CAP_TYPE_RADAR_SIG
+   constant 3.0 m2
+end_radar_signature
+
+infrared_signature F16C_CAP_TYPE_IR_SIG
+   constant 220.0 w/sr
+end_infrared_signature
+
+radar_signature F16CJ_SEAD_TYPE_RADAR_SIG
+   constant 3.0 m2
+end_radar_signature
+
+infrared_signature F16CJ_SEAD_TYPE_IR_SIG
+   constant 220.0 w/sr
+end_infrared_signature
+
+radar_signature E2D_AEW_TYPE_RADAR_SIG
+   constant 35.0 m2
+end_radar_signature
+
+infrared_signature E2D_AEW_TYPE_IR_SIG
+   constant 220.0 w/sr
+end_infrared_signature
+
+radar_signature J16_CAP_TYPE_RADAR_SIG
+   constant 3.0 m2
+end_radar_signature
+
+infrared_signature J16_CAP_TYPE_IR_SIG
+   constant 220.0 w/sr
+end_infrared_signature
+
+radar_signature SA10_SAM_TYPE_RADAR_SIG
+   constant 20.0 m2
+end_radar_signature
+
+infrared_signature SA10_SAM_TYPE_IR_SIG
+   constant 40.0 w/sr
+end_infrared_signature
+
+radar_signature EW_RADAR_TYPE_RADAR_SIG
+   constant 20.0 m2
+end_radar_signature
+
+infrared_signature EW_RADAR_TYPE_IR_SIG
+   constant 40.0 w/sr
+end_infrared_signature

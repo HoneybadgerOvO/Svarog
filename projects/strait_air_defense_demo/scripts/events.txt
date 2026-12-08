@@ -1,0 +1,37 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Trigger Flows & Scripts (scripts/events.txt)
+// @svarog-triggers-meta {"nodes":[{"id":"tr_ew","category":"trigger","kind":"at_time","label":"t = 15 秒开机","x":26,"y":26,"next":["c_ew"],"params":{"timeExpr":"15 sec","timeMode":"absolute"}},{"id":"c_ew","category":"condition","kind":"platform_alive","label":"Red_EW_North 存活","x":254,"y":26,"next":["a_ew"],"params":{"platform":"Red_EW_North"}},{"id":"a_ew","category":"action","kind":"sensor_on","label":"前出预警雷达开机","x":482,"y":26,"next":[],"params":{"platform":"Red_EW_North"}},{"id":"tr_obs","category":"trigger","kind":"observer","label":"武器发射事件","x":26,"y":128,"next":["l_once"],"params":{"observerEvent":"WEAPON_FIRED"}},{"id":"l_once","category":"logic","kind":"once_gate","label":"仅触发一次","x":254,"y":128,"next":["l_delay"],"params":{}},{"id":"l_delay","category":"logic","kind":"delay","label":"延时 5 秒抗毁","x":482,"y":128,"next":["a_emcon","a_log"],"params":{"delaySec":"5"}},{"id":"a_emcon","category":"action","kind":"sensor_off","label":"Red_SA10_Battery EMCON 静默","x":710,"y":128,"next":[],"params":{"platform":"Red_SA10_Battery"}},{"id":"a_log","category":"action","kind":"log_message","label":"记录发射规避","x":710,"y":230,"next":[],"params":{"message":"WEAPON_FIRED -> SA10 EMCON"}}]}
+// ============================================================================
+
+script_variables
+   bool _svarog_once_l_once = false;
+end_script_variables
+
+script void svarog_delay_l_delay()
+   // Red_SA10_Battery EMCON 静默
+   WsfPlatform p_a_emcon = WsfSimulation.FindPlatform("Red_SA10_Battery");
+   if (p_a_emcon.IsValid() && p_a_emcon.SensorCount() > 0) { p_a_emcon.SensorEntry(0).TurnOff(); }
+   // 记录发射规避
+   writeln("[Svarog] ", "WEAPON_FIRED -> SA10 EMCON", " t=", TIME_NOW);
+end_script
+
+// Observer handler for WEAPON_FIRED: 武器发射事件
+script void svarog_on_WEAPON_FIRED_tr_obs()
+   if (!_svarog_once_l_once) {
+      _svarog_once_l_once = true;
+      WsfSimulation.ExecuteAtTime(TIME_NOW + 5.0, "svarog_delay_l_delay");
+   }
+end_script
+
+observer
+   enable WEAPON_FIRED svarog_on_WEAPON_FIRED_tr_obs
+end_observer
+
+// Trigger: t = 15 秒开机
+execute at_time 15 sec absolute
+   if (WsfSimulation.FindPlatform("Red_EW_North").IsValid()) {
+      // 前出预警雷达开机
+      WsfPlatform p_a_ew = WsfSimulation.FindPlatform("Red_EW_North");
+      if (p_a_ew.IsValid() && p_a_ew.SensorCount() > 0) { p_a_ew.SensorEntry(0).TurnOn(); }
+   }
+end_execute

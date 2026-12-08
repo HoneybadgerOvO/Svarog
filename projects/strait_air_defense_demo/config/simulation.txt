@@ -1,0 +1,22 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Simulation Control (config/simulation.txt)
+// ============================================================================
+
+start_date jun 1 2026
+start_time 08:00:00.000
+end_time 600 sec
+random_seed 42
+
+event_pipe
+   file output/strait_air_defense_demo.aer
+end_event_pipe
+
+event_output
+   file output/strait_air_defense_demo.evt
+   enable PLATFORM_ADDED
+   enable PLATFORM_DELETED
+   enable SENSOR_TRACK_INITIATED
+   enable WEAPON_FIRED
+   enable WEAPON_HIT
+   enable WEAPON_MISSED
+end_event_output

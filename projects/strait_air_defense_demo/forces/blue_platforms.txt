@@ -1,0 +1,45 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Forces: BLUFOR (蓝方)
+// ============================================================================
+
+platform Blue_F16C_Lead F16C_CAP_TYPE
+   side blue
+   icon f-16
+   commander Blue_E2D_C2
+   heading 90 deg
+   use_route RT_Blue_F16C_Lead
+   edit sensor primary_radar
+      maximum_range 145 km
+   end_sensor
+   edit weapon primary_wpn
+      quantity 4
+   end_weapon
+   add processor bt_bvr_crank_drag bvr_crank_drag_PROC
+   end_processor
+end_platform
+
+platform Blue_F16CJ_SEAD F16CJ_SEAD_TYPE
+   side blue
+   icon f-16
+   commander Blue_E2D_C2
+   heading 90 deg
+   use_route RT_Blue_F16CJ_SEAD
+   edit sensor primary_radar
+      maximum_range 130 km
+   end_sensor
+   edit weapon primary_wpn
+      quantity 4
+   end_weapon
+   add processor bt_sead_wild_weasel sead_wild_weasel_PROC
+   end_processor
+end_platform
+
+platform Blue_E2D_C2 E2D_AEW_TYPE
+   side blue
+   icon e-2
+   heading 90 deg
+   use_route RT_Blue_E2D_C2
+   edit sensor primary_radar
+      maximum_range 360 km
+   end_sensor
+end_platform

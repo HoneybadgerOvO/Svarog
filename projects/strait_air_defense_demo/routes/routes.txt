@@ -1,0 +1,32 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Routes (routes/routes.txt)
+// ============================================================================
+
+route RT_Blue_F16C_Lead
+   position 24.320n 118.450e altitude 8500 m msl speed 260 m/s
+   position 24.380n 118.920e altitude 8500 m msl speed 260 m/s
+   position 24.440n 119.380e altitude 8500 m msl speed 270 m/s
+   end_of_path extrapolate
+end_route
+
+route RT_Blue_F16CJ_SEAD
+   position 24.160n 118.550e altitude 7500 m msl speed 255 m/s
+   position 24.200n 119.050e altitude 7500 m msl speed 255 m/s
+   position 24.320n 119.550e altitude 7500 m msl speed 255 m/s
+   end_of_path extrapolate
+end_route
+
+route RT_Blue_E2D_C2
+   label START
+   position 24.280n 118.050e altitude 9000 m msl speed 180 m/s
+   position 24.520n 118.120e altitude 9000 m msl speed 180 m/s
+   position 24.280n 118.220e altitude 9000 m msl speed 180 m/s
+   goto START
+end_route
+
+route RT_Red_J16_CAP
+   position 24.480n 120.220e altitude 9000 m msl speed 265 m/s
+   position 24.460n 119.820e altitude 9000 m msl speed 265 m/s
+   position 24.390n 119.520e altitude 9000 m msl speed 265 m/s
+   end_of_path extrapolate
+end_route

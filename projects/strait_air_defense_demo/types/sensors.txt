@@ -1,0 +1,103 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Sensors (types/sensors.txt)
+// ============================================================================
+
+sensor APG68_RADAR WSF_RADAR_SENSOR
+   frame_time 2.0 sec
+   maximum_range 145 km
+   one_m2_detect_range 109 km
+   transmitter
+      power 35 kW
+      frequency 9.5 ghz
+      antenna_gain 34 db
+   end_transmitter
+   receiver
+      bandwidth 2.0 mhz
+      noise_figure 3.0 db
+   end_receiver
+   swerling_case 1
+   probability_of_false_alarm 1.0e-6
+   reports_location
+   reports_velocity
+   reports_side
+end_sensor
+
+sensor APY9_AEW_RADAR WSF_RADAR_SENSOR
+   frame_time 2.0 sec
+   maximum_range 360 km
+   one_m2_detect_range 270 km
+   transmitter
+      power 140 kW
+      frequency 9.5 ghz
+      antenna_gain 34 db
+   end_transmitter
+   receiver
+      bandwidth 2.0 mhz
+      noise_figure 3.0 db
+   end_receiver
+   swerling_case 1
+   probability_of_false_alarm 1.0e-6
+   reports_location
+   reports_velocity
+   reports_side
+end_sensor
+
+sensor RED_AESA_RADAR WSF_RADAR_SENSOR
+   frame_time 2.0 sec
+   maximum_range 185 km
+   one_m2_detect_range 139 km
+   transmitter
+      power 50 kW
+      frequency 9.5 ghz
+      antenna_gain 34 db
+   end_transmitter
+   receiver
+      bandwidth 2.0 mhz
+      noise_figure 3.0 db
+   end_receiver
+   swerling_case 1
+   probability_of_false_alarm 1.0e-6
+   reports_location
+   reports_velocity
+   reports_side
+end_sensor
+
+sensor FLAP_LID_RADAR WSF_RADAR_SENSOR
+   frame_time 2.0 sec
+   maximum_range 180 km
+   one_m2_detect_range 135 km
+   transmitter
+      power 180 kW
+      frequency 9.5 ghz
+      antenna_gain 34 db
+   end_transmitter
+   receiver
+      bandwidth 2.0 mhz
+      noise_figure 3.0 db
+   end_receiver
+   swerling_case 1
+   probability_of_false_alarm 1.0e-6
+   reports_location
+   reports_velocity
+   reports_side
+end_sensor
+
+sensor LONG_RANGE_EW_RADAR WSF_RADAR_SENSOR
+   frame_time 2.0 sec
+   maximum_range 340 km
+   one_m2_detect_range 255 km
+   transmitter
+      power 260 kW
+      frequency 9.5 ghz
+      antenna_gain 34 db
+   end_transmitter
+   receiver
+      bandwidth 2.0 mhz
+      noise_figure 3.0 db
+   end_receiver
+   swerling_case 1
+   probability_of_false_alarm 1.0e-6
+   reports_location
+   reports_velocity
+   reports_side
+end_sensor

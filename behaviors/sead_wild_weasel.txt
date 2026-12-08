@@ -1,0 +1,84 @@
+// ============================================================================
+// Behavior Tree: sead_wild_weasel
+// @svarog-bt-meta {"name":"sead_wild_weasel","rootId":"n_root","nodes":[{"id":"n_root","type":"selector","label":"SEAD 顶层决策","x":340,"y":24,"children":["n_def","n_atk","n_route"]},{"id":"n_def","type":"sequence","label":"防空威胁规避","x":60,"y":150,"children":["n_rwr","n_notch"]},{"id":"n_rwr","type":"condition","key":"rwr_launch_or_lock","label":"RWR 锁定/发射","x":10,"y":290,"children":[]},{"id":"n_notch","type":"action","key":"execute_notch_and_chaff","label":"Notch + 抛箔条","x":195,"y":290,"children":[]},{"id":"n_atk","type":"sequence","label":"HARM 反辐射打击","x":340,"y":150,"children":["n_dlz","n_ammo","n_fire"]},{"id":"n_dlz","type":"condition","key":"has_confirmed_hostile_in_dlz","label":"射程内辐射源","x":380,"y":290,"children":[]},{"id":"n_ammo","type":"condition","key":"has_ammo","label":"尚有 HARM","x":560,"y":290,"children":[]},{"id":"n_fire","type":"action","key":"fire_best_hostile","label":"发射 HARM","x":740,"y":290,"children":[]},{"id":"n_route","type":"action","key":"follow_cap_route","label":"按航线突防","x":640,"y":150,"children":[]}]}
+// ============================================================================
+behavior sead_wild_weasel__n_rwr
+   // RWR 锁定/发射 (condition: rwr_launch_or_lock)
+   precondition
+      return PLATFORM.AuxDataBool("rwr_threat_active");
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior sead_wild_weasel__n_notch
+   // Notch + 抛箔条 (action: execute_notch_and_chaff)
+   precondition
+      return true;
+   end_precondition
+   execute
+      PLATFORM.TurnToHeading(PLATFORM.Heading() + 90.0);
+      return Success();
+   end_execute
+end_behavior
+
+behavior sead_wild_weasel__n_dlz
+   // 射程内辐射源 (condition: has_confirmed_hostile_in_dlz)
+   precondition
+      return PLATFORM.MasterTrackList().Count() > 0;
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior sead_wild_weasel__n_ammo
+   // 尚有 HARM (condition: has_ammo)
+   precondition
+      return (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0);
+   end_precondition
+   execute
+      return Success();
+   end_execute
+end_behavior
+
+behavior sead_wild_weasel__n_fire
+   // 发射 HARM (action: fire_best_hostile)
+   precondition
+      return true;
+   end_precondition
+   execute
+      if (PLATFORM.MasterTrackList().Count() > 0 && PLATFORM.WeaponCount() > 0) { PLATFORM.WeaponEntry(0).Fire(PLATFORM.MasterTrackList().Entry(0)); }
+      return Success();
+   end_execute
+end_behavior
+
+behavior sead_wild_weasel__n_route
+   // 按航线突防 (action: follow_cap_route)
+   precondition
+      return true;
+   end_precondition
+   execute
+      PLATFORM.FollowRoute(PLATFORM.Route());
+      return Success();
+   end_execute
+end_behavior
+
+processor sead_wild_weasel_PROC WSF_SCRIPT_PROCESSOR
+   update_interval 1.0 sec
+   behavior_tree
+      selector
+         sequence
+            behavior_node sead_wild_weasel__n_rwr
+            behavior_node sead_wild_weasel__n_notch
+         end_sequence
+         sequence
+            behavior_node sead_wild_weasel__n_dlz
+            behavior_node sead_wild_weasel__n_ammo
+            behavior_node sead_wild_weasel__n_fire
+         end_sequence
+         behavior_node sead_wild_weasel__n_route
+      end_selector
+   end_behavior_tree
+end_processor
