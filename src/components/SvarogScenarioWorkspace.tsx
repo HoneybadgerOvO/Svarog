@@ -31,6 +31,7 @@ import type {
   SpatialDomain,
 } from "../afsim/types";
 import { isTauriRuntime, pickFile, pickFolder, tauriInvoke } from "../tauriBridge";
+import { clampLayout, DEFAULT_LAYOUT, type LayoutState, SplitHandle } from "./ResizableLayout";
 import { type BasemapMode, type EditorTool, SvarogMap2D } from "./SvarogMap2D";
 
 interface LoadedAfsimProject {
@@ -47,6 +48,8 @@ interface SaveProjectResult {
 interface Props {
   project: AfsimProject;
   currentProjectDir: string | null;
+  layout: LayoutState;
+  onChangeLayout: (next: LayoutState) => void;
   selectedPlatIdx: number;
   canUndo: boolean;
   canRedo: boolean;
@@ -112,6 +115,8 @@ const DOMAIN_OPTIONS: SpatialDomain[] = ["air", "surface", "subsurface", "land"]
 export const SvarogScenarioWorkspace: React.FC<Props> = ({
   project,
   currentProjectDir,
+  layout,
+  onChangeLayout,
   selectedPlatIdx,
   canUndo,
   canRedo,
@@ -637,10 +642,41 @@ export const SvarogScenarioWorkspace: React.FC<Props> = ({
         <button onClick={onOpenRunner}>运行 →</button>
       </div>
 
-      <div className="cmo-editor-grid">
+      <div className="cmo-editor-flex">
+        {!layout.showLeft && (
+          <button
+            className="collapse-restore-left"
+            onClick={() => onChangeLayout({ ...layout, showLeft: true })}
+            title="展开左侧装备资产面板"
+          >
+            » 装备库
+          </button>
+        )}
+        {!layout.showRight && (
+          <button
+            className="collapse-restore-right"
+            onClick={() => onChangeLayout({ ...layout, showRight: true })}
+            title="展开右侧属性检查器"
+          >
+            « 属性面板
+          </button>
+        )}
+
         {/* 左栏：AFSIM 资产面板 */}
-        <div className="cmo-palette">
-          <div className="editor-row" style={{ marginBottom: 8 }}>
+        {layout.showLeft && (
+          <>
+            <div className="cmo-palette" style={{ width: layout.leftWidth }}>
+              <div className="panel-head-row">
+                <b style={{ fontSize: 12 }}>AFSIM 装备库</b>
+                <button
+                  className="panel-collapse-btn"
+                  onClick={() => onChangeLayout({ ...layout, showLeft: false })}
+                  title="折叠左侧装备库"
+                >
+                  «
+                </button>
+              </div>
+              <div className="editor-row" style={{ marginBottom: 8 }}>
             <button
               className={`side-pill blue ${placeSide === "blue" ? "active" : ""}`}
               style={{ flex: 1 }}
@@ -717,9 +753,24 @@ export const SvarogScenarioWorkspace: React.FC<Props> = ({
             })}
           </div>
         </div>
+            <SplitHandle
+              orientation="vertical"
+              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, leftWidth: layout.leftWidth + dx }))}
+              onDoubleClick={() => onChangeLayout({ ...layout, leftWidth: DEFAULT_LAYOUT.leftWidth })}
+            />
+          </>
+        )}
 
         {/* 中栏：2D 地图主画布 + 底部平台快选条 */}
         <div className="cmo-map-col">
+          {!layout.showBottom && (
+            <button
+              className="collapse-restore-bottom"
+              onClick={() => onChangeLayout({ ...layout, showBottom: true })}
+            >
+              ▲ 兵力条
+            </button>
+          )}
           <SvarogMap2D
             platforms={project.platforms}
             zones={project.zones || []}
@@ -763,25 +814,58 @@ export const SvarogScenarioWorkspace: React.FC<Props> = ({
             onChangeTool={setTool}
             onChangeBasemap={setBasemap}
           />
-          <div className="cmo-unit-strip">
-            {project.platforms.map((p, idx) => (
-              <button
-                key={`${p.name}-${idx}`}
-                className={`strip-chip ${p.side} ${idx === selectedPlatIdx ? "selected" : ""}`}
-                onClick={() => {
-                  onSelectPlatIdx(idx);
-                  setFocusTarget({ lat: parseCoordDeg(p.lat), lon: parseCoordDeg(p.lon), seq: Date.now() });
-                  setRightTab("platform");
-                }}
-              >
-                {p.name} ({p.waypoints.length} WP)
-              </button>
-            ))}
-          </div>
+          {layout.showBottom && (
+            <>
+              <SplitHandle
+                orientation="horizontal"
+                onDrag={(dy) => onChangeLayout(clampLayout({ ...layout, bottomHeight: layout.bottomHeight - dy }))}
+                onDoubleClick={() => onChangeLayout({ ...layout, bottomHeight: DEFAULT_LAYOUT.bottomHeight })}
+              />
+              <div className="cmo-unit-strip" style={{ height: layout.bottomHeight }}>
+                <button
+                  className="panel-collapse-btn"
+                  onClick={() => onChangeLayout({ ...layout, showBottom: false })}
+                  title="折叠底部兵力条"
+                >
+                  ▼
+                </button>
+                {project.platforms.map((p, idx) => (
+                  <button
+                    key={`${p.name}-${idx}`}
+                    className={`strip-chip ${p.side} ${idx === selectedPlatIdx ? "selected" : ""}`}
+                    onClick={() => {
+                      onSelectPlatIdx(idx);
+                      setFocusTarget({ lat: parseCoordDeg(p.lat), lon: parseCoordDeg(p.lon), seq: Date.now() });
+                      setRightTab("platform");
+                    }}
+                  >
+                    {p.name} ({p.waypoints.length} WP)
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         {/* 右栏：平台与航线 / 编成OOB / 区域Zone / 工程配置 / 脚本 / 多文件 .txt */}
-        <div className="cmo-inspector">
+        {layout.showRight && (
+          <>
+            <SplitHandle
+              orientation="vertical"
+              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, rightWidth: layout.rightWidth - dx }))}
+              onDoubleClick={() => onChangeLayout({ ...layout, rightWidth: DEFAULT_LAYOUT.rightWidth })}
+            />
+            <div className="cmo-inspector" style={{ width: layout.rightWidth }}>
+              <div className="panel-head-row">
+                <b style={{ fontSize: 12 }}>属性与源码检查器</b>
+                <button
+                  className="panel-collapse-btn"
+                  onClick={() => onChangeLayout({ ...layout, showRight: false })}
+                  title="折叠右侧检查器"
+                >
+                  »
+                </button>
+              </div>
           <div className="editor-subtabs">
             <button className={rightTab === "platform" ? "active" : ""} onClick={() => setRightTab("platform")}>
               平台
@@ -1630,7 +1714,9 @@ export const SvarogScenarioWorkspace: React.FC<Props> = ({
               )}
             </div>
           )}
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

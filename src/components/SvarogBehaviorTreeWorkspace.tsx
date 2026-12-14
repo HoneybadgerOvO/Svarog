@@ -9,6 +9,7 @@ import {
 } from "../afsim/btGenerator";
 import type { AfsimBtGraph, AfsimBtNode, BtNodeType } from "../afsim/types";
 import { isTauriRuntime, pickFile, saveFileDialog, tauriInvoke } from "../tauriBridge";
+import { clampLayout, DEFAULT_LAYOUT, type LayoutState, SplitHandle } from "./ResizableLayout";
 
 type EvalStatus = "Success" | "Failure" | "Unvisited";
 
@@ -29,6 +30,8 @@ const NODE_H = 62;
 interface Props {
   behaviorFiles: string[];
   projectTrees: AfsimBtGraph[];
+  layout: LayoutState;
+  onChangeLayout: (next: LayoutState) => void;
   onSavedBehaviorFile: (fileName: string) => void;
   onSyncTreeToProject: (tree: AfsimBtGraph) => void;
 }
@@ -36,6 +39,8 @@ interface Props {
 export const SvarogBehaviorTreeWorkspace: React.FC<Props> = ({
   behaviorFiles,
   projectTrees,
+  layout,
+  onChangeLayout,
   onSavedBehaviorFile,
   onSyncTreeToProject,
 }) => {
@@ -438,8 +443,31 @@ export const SvarogBehaviorTreeWorkspace: React.FC<Props> = ({
         </div>
       )}
 
-      <div className="bt-grid">
-        <div className="bt-left">
+      <div className="bt-flex">
+        {!layout.showLeft && (
+          <button
+            className="collapse-restore-left"
+            onClick={() => onChangeLayout({ ...layout, showLeft: true })}
+          >
+            » 节点库
+          </button>
+        )}
+        {!layout.showRight && (
+          <button
+            className="collapse-restore-right"
+            onClick={() => onChangeLayout({ ...layout, showRight: true })}
+          >
+            « 属性与源码
+          </button>
+        )}
+
+        {layout.showLeft && (
+          <>
+            <div className="bt-left" style={{ width: layout.leftWidth }}>
+              <div className="panel-head-row">
+                <b style={{ fontSize: 12 }}>BT 组件库</b>
+                <button className="panel-collapse-btn" onClick={() => onChangeLayout({ ...layout, showLeft: false })}>«</button>
+              </div>
           <h3>控制流节点</h3>
           <div className="bt-btn-col">
             <button onClick={() => addNode("selector")}>+ Selector 选择器 (?)</button>
@@ -491,7 +519,14 @@ export const SvarogBehaviorTreeWorkspace: React.FC<Props> = ({
               </div>
             )}
           </div>
-        </div>
+            </div>
+            <SplitHandle
+              orientation="vertical"
+              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, leftWidth: layout.leftWidth + dx }))}
+              onDoubleClick={() => onChangeLayout({ ...layout, leftWidth: DEFAULT_LAYOUT.leftWidth })}
+            />
+          </>
+        )}
 
         <div
           ref={canvasRef}
@@ -579,8 +614,18 @@ export const SvarogBehaviorTreeWorkspace: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="bt-right">
-          <h3>AFSIM 行为树属性与源码</h3>
+        {layout.showRight && (
+          <>
+            <SplitHandle
+              orientation="vertical"
+              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, rightWidth: layout.rightWidth - dx }))}
+              onDoubleClick={() => onChangeLayout({ ...layout, rightWidth: DEFAULT_LAYOUT.rightWidth })}
+            />
+            <div className="bt-right" style={{ width: layout.rightWidth }}>
+              <div className="panel-head-row">
+                <h3 style={{ margin: 0 }}>AFSIM 行为树属性与源码</h3>
+                <button className="panel-collapse-btn" onClick={() => onChangeLayout({ ...layout, showRight: false })}>»</button>
+              </div>
           <div className="editor-kv">
             <label>行为树名称 (processor &lt;name&gt;_PROC)<input value={treeName} onChange={(e) => setTreeName(e.target.value)} /></label>
           </div>
@@ -691,7 +736,9 @@ export const SvarogBehaviorTreeWorkspace: React.FC<Props> = ({
             onChange={(e) => setTxtPreview(e.target.value)}
             spellCheck={false}
           />
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

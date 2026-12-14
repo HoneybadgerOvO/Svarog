@@ -6,6 +6,15 @@ import { createDefaultAfsimProject } from "../src/afsim/defaults";
 import { generateFormationWingmen } from "../src/afsim/formations";
 import { generateAfsimProjectFiles } from "../src/afsim/generator";
 import { parseAfsimProjectFiles } from "../src/afsim/parser";
+import {
+  applyDoeCaseToProject,
+  buildDesignMatrixCsv,
+  buildResultsSummaryCsv,
+  type DoeCaseResult,
+  estimateDoeRunCount,
+  generateDoeCases,
+  makeDoePreset,
+} from "../src/afsim/doe";
 import { generateAfsimTriggerEventsTxt, makeTriggerTemplate } from "../src/afsim/triggerGenerator";
 
 test("parses decimal and DMS AFSIM coordinates accurately", () => {
@@ -158,4 +167,71 @@ test("compiles and round-trips visual trigger graphs into scripts/events.txt", (
   const parsed = parseAfsimProjectFiles(files, proj.config.projectName);
   assert.equal(parsed.triggerGraph.nodes.length, proj.triggerGraph.nodes.length);
   assert.equal(parsed.scripts.length, 0);
+});
+
+test("generates DOE matrices across all 5 sampling methods and injects parameters cleanly", () => {
+  const proj = createDefaultAfsimProject();
+
+  const bvr = makeDoePreset("bvr_sweep", proj);
+  const bvrCases = generateDoeCases(bvr);
+  assert.equal(bvrCases.length, estimateDoeRunCount(bvr));
+  assert.equal(bvrCases.length, 18); // 3 radar x 3 ammo x 2 replicates
+
+  const sead = makeDoePreset("sead_emcon", proj);
+  const seadCases = generateDoeCases(sead);
+  assert.equal(seadCases.length, estimateDoeRunCount(sead));
+  assert.equal(seadCases.length, 14); // (4 + 3) * 2 replicates
+
+  const lhs = makeDoePreset("aew_radar_trade", proj);
+  const lhsCases = generateDoeCases(lhs);
+  assert.equal(lhsCases.length, 12);
+
+  const mc = makeDoePreset("mc_baseline", proj);
+  const mcCases = generateDoeCases(mc);
+  assert.equal(mcCases.length, 16);
+
+  const taguchiCfg = { ...bvr, method: "taguchi" as const, replicates: 1 };
+  const taguchiCases = generateDoeCases(taguchiCfg);
+  assert.equal(taguchiCases.length, estimateDoeRunCount(taguchiCfg));
+  assert.equal(taguchiCases.length, 9);
+
+  // Unique seeds and non-mutating case injection
+  const seeds = new Set(bvrCases.map((c) => c.seed));
+  assert.equal(seeds.size, bvrCases.length);
+
+  const baseRadar = proj.platforms[0].radarRange;
+  const patched = applyDoeCaseToProject(proj, bvrCases[0], bvr.factors);
+  assert.equal(proj.platforms[0].radarRange, baseRadar);
+  assert.equal(patched.config.randomSeed, bvrCases[0].seed);
+  assert.equal(patched.config.eventOutputFile, "output/case_001.evt");
+  assert.equal(patched.config.enableEventOutput, true);
+
+  const matrixCsv = buildDesignMatrixCsv(bvr.factors, bvrCases);
+  assert.ok(matrixCsv.startsWith("case_id,case_index,seed,f_radar_rng,f_wpn_qty"));
+  assert.equal(matrixCsv.split("\n").length, 19);
+
+  const dummyRes: DoeCaseResult[] = [
+    {
+      case_id: "case_001",
+      case_index: 1,
+      seed: bvrCases[0].seed,
+      ok: true,
+      exit_code: 0,
+      duration_ms: 120,
+      kpis: {
+        blue_losses: 0,
+        red_losses: 1,
+        weapon_fired: 2,
+        weapon_hits: 1,
+        weapon_missed: 1,
+        pk_rate: 0.5,
+        first_detect_sec: 42.5,
+        total_events: 15,
+      },
+    },
+  ];
+  const resCsv = buildResultsSummaryCsv(bvr.factors, bvrCases.slice(0, 1), dummyRes);
+  assert.ok(resCsv.includes("pk_rate"));
+  assert.ok(resCsv.includes("0.5000"));
+  assert.ok(resCsv.includes("42.50"));
 });

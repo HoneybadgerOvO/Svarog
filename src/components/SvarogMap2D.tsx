@@ -653,7 +653,16 @@ export const SvarogMap2D: React.FC<Props> = ({
     map.on("zoom", redraw);
     map.on("resize", redraw);
 
+    const ro = new ResizeObserver(() => {
+      map.resize();
+      drawRef.current();
+    });
+    if (mapWrapRef.current) {
+      ro.observe(mapWrapRef.current);
+    }
+
     return () => {
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
     };

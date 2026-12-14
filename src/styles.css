@@ -202,19 +202,34 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   gap: 8px;
   flex-wrap: wrap;
 }
-.cmo-editor-grid { flex: 1; display: grid; grid-template-columns: 270px 1fr 390px; min-height: 0; }
+.cmo-editor-flex {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
 .cmo-palette, .cmo-inspector {
   background: var(--panel);
-  border-right: 1px solid var(--border);
   padding: 10px;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
+  flex-shrink: 0;
 }
-.cmo-inspector { border-right: none; border-left: 1px solid var(--border); }
-.cmo-map-col { display: flex; flex-direction: column; min-height: 0; position: relative; }
+.cmo-palette { border-right: 1px solid var(--border); }
+.cmo-inspector { border-left: 1px solid var(--border); }
+.cmo-map-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
 .cmo-unit-strip {
-  height: 38px;
   background: var(--panel-2);
   border-top: 1px solid var(--border);
   display: flex;
@@ -222,6 +237,62 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   gap: 6px;
   padding: 0 10px;
   overflow-x: auto;
+  flex-shrink: 0;
+}
+.split-handle-v {
+  width: 5px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: transparent;
+  transition: background 0.15s;
+  z-index: 15;
+}
+.split-handle-v:hover { background: var(--blue); }
+.split-handle-h {
+  height: 5px;
+  flex-shrink: 0;
+  cursor: row-resize;
+  background: transparent;
+  transition: background 0.15s;
+  z-index: 15;
+}
+.split-handle-h:hover { background: var(--blue); }
+.panel-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  gap: 6px;
+}
+.panel-collapse-btn {
+  padding: 1px 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.collapse-restore-left, .collapse-restore-right {
+  position: absolute;
+  top: 46px;
+  z-index: 25;
+  background: rgba(19, 28, 38, 0.92);
+  border: 1px solid var(--border);
+  color: var(--blue);
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 5px;
+}
+.collapse-restore-left { left: 8px; }
+.collapse-restore-right { right: 8px; }
+.collapse-restore-bottom {
+  position: absolute;
+  right: 12px;
+  bottom: 40px;
+  z-index: 25;
+  background: rgba(19, 28, 38, 0.92);
+  border: 1px solid var(--border);
+  color: var(--blue);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 5px;
 }
 .strip-chip {
   white-space: nowrap;
@@ -315,22 +386,33 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   padding: 5px 12px;
   font-size: 12px;
 }
-.bt-grid { flex: 1; display: grid; grid-template-columns: 245px 1fr 370px; min-height: 0; }
+.bt-flex {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
 .bt-left, .bt-right {
   background: var(--panel);
-  border-right: 1px solid var(--border);
   padding: 10px;
   overflow-y: auto;
   min-height: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 }
-.bt-right { border-right: none; border-left: 1px solid var(--border); }
+.bt-left { border-right: 1px solid var(--border); }
+.bt-right { border-left: 1px solid var(--border); }
 .bt-left h3, .bt-right h3 { margin: 0 0 6px 0; font-size: 13px; }
 .bt-btn-col { display: flex; flex-direction: column; gap: 4px; }
 .bt-btn-col button { text-align: left; }
 .bt-sandbox-checks { display: grid; grid-template-columns: 1fr; gap: 4px; font-size: 11px; }
 .bt-canvas {
+  flex: 1;
+  min-width: 0;
   position: relative;
   overflow: auto;
   background-color: #0b111a;
@@ -456,3 +538,22 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .tr-port-out { right: -7px; background: #38bdf8; border-color: #bae6fd; }
 .tr-port-out.active { background: #fbbf24; border-color: #fef08a; transform: translateY(-50%) scale(1.25); }
 .tr-port-in.pulse { border-color: #4ade80; background: #4ade80; transform: translateY(-50%) scale(1.2); }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 10px;
+}
+.kpi-card {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+}
+.kpi-val {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--blue);
+  margin-top: 4px;
+  font-family: Consolas, monospace;
+}

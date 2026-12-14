@@ -13,6 +13,7 @@ import {
 } from "../afsim/triggerGenerator";
 import type { AfsimProject, AfsimTriggerNode } from "../afsim/types";
 import { isTauriRuntime, pickFile, saveFileDialog, tauriInvoke } from "../tauriBridge";
+import { clampLayout, DEFAULT_LAYOUT, type LayoutState, SplitHandle } from "./ResizableLayout";
 
 const NODE_W = 186;
 const NODE_H = 66;
@@ -29,10 +30,17 @@ interface DrySandbox {
 
 interface Props {
   project: AfsimProject;
+  layout: LayoutState;
+  onChangeLayout: (next: LayoutState) => void;
   onChangeProject: (next: AfsimProject, recordHistory?: boolean) => void;
 }
 
-export const SvarogTriggerWorkspace: React.FC<Props> = ({ project, onChangeProject }) => {
+export const SvarogTriggerWorkspace: React.FC<Props> = ({
+  project,
+  layout,
+  onChangeLayout,
+  onChangeProject,
+}) => {
   const nodes = project.triggerGraph?.nodes || [];
   const [selectedNodeId, setSelectedNodeId] = useState<string>(nodes[0]?.id || "");
   const [connectFromId, setConnectFromId] = useState<string | null>(null);
@@ -504,9 +512,32 @@ export const SvarogTriggerWorkspace: React.FC<Props> = ({ project, onChangeProje
         </div>
       )}
 
-      <div className="bt-grid">
+      <div className="bt-flex">
+        {!layout.showLeft && (
+          <button
+            className="collapse-restore-left"
+            onClick={() => onChangeLayout({ ...layout, showLeft: true })}
+          >
+            » 触发节点库
+          </button>
+        )}
+        {!layout.showRight && (
+          <button
+            className="collapse-restore-right"
+            onClick={() => onChangeLayout({ ...layout, showRight: true })}
+          >
+            « 属性与源码
+          </button>
+        )}
+
         {/* 左栏：节点库 + 沙箱 Dry-Run */}
-        <div className="bt-left">
+        {layout.showLeft && (
+          <>
+            <div className="bt-left" style={{ width: layout.leftWidth }}>
+              <div className="panel-head-row">
+                <b style={{ fontSize: 12 }}>触发节点库</b>
+                <button className="panel-collapse-btn" onClick={() => onChangeLayout({ ...layout, showLeft: false })}>«</button>
+              </div>
           <h3>触发源 (When)</h3>
           <div className="bt-btn-col">
             {TRIGGER_NODE_KINDS.map((d) => (
@@ -551,7 +582,14 @@ export const SvarogTriggerWorkspace: React.FC<Props> = ({ project, onChangeProje
               </div>
             )}
           </div>
-        </div>
+            </div>
+            <SplitHandle
+              orientation="vertical"
+              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, leftWidth: layout.leftWidth + dx }))}
+              onDoubleClick={() => onChangeLayout({ ...layout, leftWidth: DEFAULT_LAYOUT.leftWidth })}
+            />
+          </>
+        )}
 
         {/* 中栏：从左向右连线画布 */}
         <div
@@ -643,8 +681,18 @@ export const SvarogTriggerWorkspace: React.FC<Props> = ({ project, onChangeProje
         </div>
 
         {/* 右栏：节点参数配置与 scripts/events.txt 预览 */}
-        <div className="bt-right">
-          <h3>触发节点属性与 WSF 生成</h3>
+        {layout.showRight && (
+          <>
+            <SplitHandle
+              orientation="vertical"
+              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, rightWidth: layout.rightWidth - dx }))}
+              onDoubleClick={() => onChangeLayout({ ...layout, rightWidth: DEFAULT_LAYOUT.rightWidth })}
+            />
+            <div className="bt-right" style={{ width: layout.rightWidth }}>
+              <div className="panel-head-row">
+                <h3 style={{ margin: 0 }}>触发节点属性与 WSF 生成</h3>
+                <button className="panel-collapse-btn" onClick={() => onChangeLayout({ ...layout, showRight: false })}>»</button>
+              </div>
           {selectedNode ? (
             <div className="panel-card" style={{ marginTop: 4 }}>
               <div className="editor-row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
@@ -732,7 +780,9 @@ export const SvarogTriggerWorkspace: React.FC<Props> = ({ project, onChangeProje
             onChange={(e) => setEventsTxt(e.target.value)}
             spellCheck={false}
           />
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

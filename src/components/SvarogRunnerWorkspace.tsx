@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { generateAfsimProjectFiles } from "../afsim/generator";
 import type {
   AfsimProject,
@@ -34,6 +34,35 @@ export const SvarogRunnerWorkspace: React.FC<Props> = ({
   const [runResult, setRunResult] = useState<AfsimRunResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
+  const [svarogRoot, setSvarogRoot] = useState<string>("<Svarog_DIR>");
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    tauriInvoke<string>("get_svarog_root_path")
+      .then((root) => {
+        if (root) setSvarogRoot(root);
+      })
+      .catch(() => {});
+  }, []);
+
+  const mcpConfigJson = useMemo(() => {
+    const cleanRoot = svarogRoot.replace(/\\/g, "/");
+    return JSON.stringify(
+      {
+        mcpServers: {
+          svarog: {
+            command: "node",
+            args: [`${cleanRoot}/mcp-dist/mcp-server/src/server.js`],
+            env: {
+              SVAROG_ROOT: cleanRoot,
+            },
+          },
+        },
+      },
+      null,
+      2
+    );
+  }, [svarogRoot]);
 
   const filesMap = useMemo(() => generateAfsimProjectFiles(project), [project]);
   const fileEntries = useMemo(
@@ -250,6 +279,40 @@ export const SvarogRunnerWorkspace: React.FC<Props> = ({
             尚未运行外部 mission.exe。配置本机 AFSIM bin/mission.exe 路径后即可一键校验与推演。
           </div>
         )}
+      </div>
+
+      {/* 4. 本地 AI / MCP Server 配置卡片 */}
+      <div className="panel-card">
+        <div className="editor-row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+          <div>
+            <b>本地 AI / MCP Server 接入配置 (<span className="mono">svarog-mcp</span>)</b>
+            <span className="muted-txt" style={{ marginLeft: 10 }}>
+              支持 Claude Desktop / Cursor / Antigravity / 本地 Agent 通过 stdio JSON-RPC 语义化编辑工程
+            </span>
+          </div>
+          <div className="editor-row">
+            <button
+              className="btn-primary"
+              onClick={() => {
+                navigator.clipboard
+                  ?.writeText(mcpConfigJson)
+                  .then(() => setStatusMsg("已复制 svarog-mcp 客户端 JSON 配置到剪贴板"))
+                  .catch(() => setStatusMsg("复制失败，请手动选中下方 JSON"));
+              }}
+            >
+              复制 MCP 配置 JSON
+            </button>
+            <button
+              onClick={() => void openInExplorer(`${svarogRoot}\\mcp-server`)}
+            >
+              打开 mcp-server 目录
+            </button>
+          </div>
+        </div>
+        <div className="muted-txt" style={{ marginBottom: 8 }}>
+          提供 13 个高层次语义工具（<span className="mono">svarog_create_project</span> / <span className="mono">svarog_upsert_platform</span> / <span className="mono">svarog_set_route</span> / <span className="mono">svarog_generate_formation</span> / <span className="mono">svarog_upsert_zone</span> / <span className="mono">svarog_upsert_trigger_flow</span> / <span className="mono">svarog_assign_behavior_tree</span> / <span className="mono">svarog_validate_project</span> / <span className="mono">svarog_generate_doe_matrix</span> 等）。当「工具 → 自动热重载外部/MCP 改动」开启时，桌面端每 1.5s 自动同步外部写入并支持 <span className="mono">Ctrl+Z</span> 撤销。
+        </div>
+        <pre className="code-box" style={{ maxHeight: 220 }}>{mcpConfigJson}</pre>
       </div>
     </div>
   );

@@ -1,9 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod afsim_doe;
 mod afsim_library;
 mod afsim_validator;
 mod win_dialogs;
 
+use afsim_doe::{
+    cancel_doe_impl, export_doe_experiment_impl, run_doe_experiment_impl, DoeCaseInput,
+    DoeCaseResult,
+};
 use afsim_library::{scan_library_directories, AfsimLibraryItem};
 use afsim_validator::{validate_afsim_files, AfsimValidationResult};
 use serde::{Deserialize, Serialize};
@@ -117,7 +122,8 @@ fn collect_txt_files_recursive(base: &Path, cur: &Path, out: &mut HashMap<String
         for ent in entries.flatten() {
             let p = ent.path();
             if p.is_dir() {
-                if p.file_name().and_then(|s| s.to_str()) == Some("output") {
+                let dname = p.file_name().and_then(|s| s.to_str()).unwrap_or("");
+                if dname == "output" || dname == "experiments" {
                     continue;
                 }
                 collect_txt_files_recursive(base, &p, out);
@@ -403,8 +409,13 @@ fn read_external_txt_file(file_path: String) -> Result<String, String> {
 #[tauri::command]
 fn write_external_txt_file(file_path: String, content: String) -> Result<String, String> {
     let p = PathBuf::from(file_path.trim());
-    if p.extension().and_then(|s| s.to_str()).map(|s| s.eq_ignore_ascii_case("txt")) != Some(true) {
-        return Err("仅支持导出为 .txt 文件".to_string());
+    let allowed = p
+        .extension()
+        .and_then(|s| s.to_str())
+        .map(|s| s.eq_ignore_ascii_case("txt") || s.eq_ignore_ascii_case("csv"))
+        .unwrap_or(false);
+    if !allowed {
+        return Err("仅支持导出为 .txt 或 .csv 文件".to_string());
     }
     if let Some(parent) = p.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("创建目录失败: {e}"))?;
@@ -648,6 +659,110 @@ fn run_afsim_mission(
     })
 }
 
+#[tauri::command]
+fn get_svarog_root_path() -> String {
+    svarog_root().to_string_lossy().to_string()
+}
+
+fn collect_fingerprint_entries(base: &Path, cur: &Path, acc: &mut Vec<String>) {
+    if let Ok(entries) = fs::read_dir(cur) {
+        for ent in entries.flatten() {
+            let p = ent.path();
+            if p.is_dir() {
+                let dname = p.file_name().and_then(|s| s.to_str()).unwrap_or("");
+                if dname == "output" || dname == "experiments" {
+                    continue;
+                }
+                collect_fingerprint_entries(base, &p, acc);
+            } else if p.extension().and_then(|s| s.to_str()) == Some("txt") {
+                if let (Ok(rel), Ok(meta)) = (p.strip_prefix(base), fs::metadata(&p)) {
+                    let mtime_ns = meta
+                        .modified()
+                        .ok()
+                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map(|d| d.as_nanos())
+                        .unwrap_or(0);
+                    acc.push(format!(
+                        "{}:{}:{}",
+                        rel.to_string_lossy().replace('\\', "/"),
+                        meta.len(),
+                        mtime_ns
+                    ));
+                }
+            }
+        }
+    }
+}
+
+#[tauri::command]
+fn get_project_dir_fingerprint(dir_path: String) -> Result<String, String> {
+    let p = PathBuf::from(dir_path.trim());
+    if !p.is_dir() {
+        return Err("目录不存在".to_string());
+    }
+    let mut entries = Vec::new();
+    collect_fingerprint_entries(&p, &p, &mut entries);
+    entries.sort();
+    Ok(entries.join("|"))
+}
+
+#[tauri::command]
+fn export_doe_experiment(
+    project_name: String,
+    project_dir: Option<String>,
+    exp_name: String,
+    design_csv: String,
+    cases: Vec<DoeCaseInput>,
+) -> Result<String, String> {
+    let base_dir = match project_dir {
+        Some(d) if !d.trim().is_empty() => PathBuf::from(d.trim()),
+        _ => svarog_root().join("projects").join(sanitize_project_name(&project_name)?),
+    };
+    let out = export_doe_experiment_impl(&base_dir, &exp_name, &design_csv, &cases)?;
+    Ok(out.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+async fn run_doe_experiment(
+    app: tauri::AppHandle,
+    project_name: String,
+    project_dir: Option<String>,
+    exp_name: String,
+    mission_exe: String,
+    max_concurrency: usize,
+    blue_names: Vec<String>,
+    red_names: Vec<String>,
+    design_csv: String,
+    factor_headers: Vec<String>,
+    cases: Vec<DoeCaseInput>,
+    factor_rows: Vec<Vec<String>>,
+) -> Result<(String, Vec<DoeCaseResult>), String> {
+    let base_dir = match project_dir {
+        Some(d) if !d.trim().is_empty() => PathBuf::from(d.trim()),
+        _ => svarog_root().join("projects").join(sanitize_project_name(&project_name)?),
+    };
+    let (exp_dir, res) = run_doe_experiment_impl(
+        app,
+        base_dir,
+        exp_name,
+        mission_exe,
+        max_concurrency,
+        blue_names,
+        red_names,
+        design_csv,
+        factor_headers,
+        cases,
+        factor_rows,
+    )
+    .await?;
+    Ok((exp_dir.to_string_lossy().to_string(), res))
+}
+
+#[tauri::command]
+fn cancel_doe_experiment() {
+    cancel_doe_impl();
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -670,7 +785,12 @@ fn main() {
             save_behavior_file,
             get_svarog_config,
             save_svarog_config,
-            run_afsim_mission
+            run_afsim_mission,
+            get_svarog_root_path,
+            get_project_dir_fingerprint,
+            export_doe_experiment,
+            run_doe_experiment,
+            cancel_doe_experiment
         ])
         .run(tauri::generate_context!())
         .expect("error while running Svarog AFSIM Editor");

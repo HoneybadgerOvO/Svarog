@@ -222,9 +222,12 @@ pub fn validate_afsim_files(
                 .iter()
                 .find(|&&(o, _)| o == effective_open)
             {
-                // Avoid double-pushing for single-token references like `radar_signature FOO` inside `platform_type`
-                let is_reference_only = (open_kw == "radar_signature" || open_kw == "infrared_signature")
-                    && (in_platform || in_platform_type);
+                // Avoid double-pushing for single-line references like `radar_signature FOO` or `weapon_effects BAR` inside `weapon`
+                let is_reference_only = ((open_kw == "radar_signature"
+                    || open_kw == "infrared_signature")
+                    && (in_platform || in_platform_type))
+                    || (open_kw == "weapon_effects"
+                        && (stack.iter().any(|(k, _)| *k == "weapon") || toks.len() < 3));
                 if !is_reference_only {
                     if open_kw == "platform" {
                         in_platform = true;

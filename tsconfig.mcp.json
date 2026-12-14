@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "outDir": "mcp-dist",
+    "rootDir": ".",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "noEmit": false,
+    "strict": true
+  },
+  "include": ["src/afsim/**/*.ts", "mcp-server/src/**/*.ts"]
+}
