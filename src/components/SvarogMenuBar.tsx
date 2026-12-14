@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
+import { LAYOUT_PRESETS, type LayoutPresetId, type LayoutState } from "./ResizableLayout";
 
 type MenuId = "file" | "edit" | "view" | "tools" | null;
 
 interface Props {
-  activeTab: "scenario" | "triggers" | "bt" | "library" | "runner";
+  activeTab: "scenario" | "triggers" | "bt" | "library" | "doe" | "runner";
   projectName: string;
   currentProjectDir: string | null;
   globalStatus: string;
   recentProjects: string[];
+  layout: LayoutState;
+  autoReloadEnabled: boolean;
   canUndo: boolean;
   canRedo: boolean;
   hasSelectedPlatform: boolean;
@@ -24,7 +27,10 @@ interface Props {
   onDeleteSelected: () => void;
   onReverseSelectedRoute: () => void;
   onClearSelectedRoute: () => void;
-  onSwitchTab: (tab: "scenario" | "triggers" | "bt" | "library" | "runner") => void;
+  onSwitchTab: (tab: "scenario" | "triggers" | "bt" | "library" | "doe" | "runner") => void;
+  onChangeLayout: (next: LayoutState) => void;
+  onApplyLayoutPreset: (preset: LayoutPresetId) => void;
+  onToggleAutoReload: () => void;
   onResetDemoProject: () => void;
   onPickMissionExe: () => void;
   onAddLibraryDir: () => void;
@@ -37,6 +43,8 @@ export const SvarogMenuBar: React.FC<Props> = ({
   currentProjectDir,
   globalStatus,
   recentProjects,
+  layout,
+  autoReloadEnabled,
   canUndo,
   canRedo,
   hasSelectedPlatform,
@@ -54,6 +62,9 @@ export const SvarogMenuBar: React.FC<Props> = ({
   onReverseSelectedRoute,
   onClearSelectedRoute,
   onSwitchTab,
+  onChangeLayout,
+  onApplyLayoutPreset,
+  onToggleAutoReload,
   onResetDemoProject,
   onPickMissionExe,
   onAddLibraryDir,
@@ -214,9 +225,43 @@ export const SvarogMenuBar: React.FC<Props> = ({
             <button className="menu-action" onClick={() => exec(() => onSwitchTab("library"))}>
               <span>{activeTab === "library" ? "✓ " : ""}AFSIM 类型库</span>
             </button>
+            <button className="menu-action" onClick={() => exec(() => onSwitchTab("doe"))}>
+              <span>{activeTab === "doe" ? "✓ " : ""}实验设计 (DOE)</span>
+            </button>
             <button className="menu-action" onClick={() => exec(() => onSwitchTab("runner"))}>
               <span>{activeTab === "runner" ? "✓ " : ""}校验与运行</span>
             </button>
+            <div className="menu-sep" />
+            <div className="muted-txt" style={{ padding: "2px 10px" }}>面板显示开关：</div>
+            <button
+              className="menu-action"
+              onClick={() => exec(() => onChangeLayout({ ...layout, showLeft: !layout.showLeft }))}
+            >
+              <span>{layout.showLeft ? "✓ " : ""}显示左侧面板</span>
+            </button>
+            <button
+              className="menu-action"
+              onClick={() => exec(() => onChangeLayout({ ...layout, showRight: !layout.showRight }))}
+            >
+              <span>{layout.showRight ? "✓ " : ""}显示右侧检查器</span>
+            </button>
+            <button
+              className="menu-action"
+              onClick={() => exec(() => onChangeLayout({ ...layout, showBottom: !layout.showBottom }))}
+            >
+              <span>{layout.showBottom ? "✓ " : ""}显示底部兵力条</span>
+            </button>
+            <div className="menu-sep" />
+            <div className="muted-txt" style={{ padding: "2px 10px" }}>布局预设 (UE 风格)：</div>
+            {(Object.keys(LAYOUT_PRESETS) as LayoutPresetId[]).map((pid) => (
+              <button
+                key={pid}
+                className="menu-action"
+                onClick={() => exec(() => onApplyLayoutPreset(pid))}
+              >
+                <span>{LAYOUT_PRESETS[pid].label}</span>
+              </button>
+            ))}
             <div className="menu-sep" />
             <button className="menu-action" onClick={() => exec(onResetDemoProject)}>
               <span>载入海峡防空示范工程</span>
@@ -249,6 +294,9 @@ export const SvarogMenuBar: React.FC<Props> = ({
             <div className="menu-sep" />
             <button className="menu-action" onClick={() => exec(onRunValidation)}>
               <span>运行 WSF 多文件静态校验</span>
+            </button>
+            <button className="menu-action" onClick={() => exec(onToggleAutoReload)}>
+              <span>{autoReloadEnabled ? "✓ " : ""}自动热重载外部/MCP 改动</span>
             </button>
           </div>
         )}

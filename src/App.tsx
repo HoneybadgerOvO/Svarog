@@ -11,8 +11,16 @@ import type {
   SvarogConfig,
 } from "./afsim/types";
 import { SvarogBehaviorTreeWorkspace } from "./components/SvarogBehaviorTreeWorkspace";
+import { SvarogDoeWorkspace } from "./components/SvarogDoeWorkspace";
 import { SvarogLibraryWorkspace } from "./components/SvarogLibraryWorkspace";
 import { SvarogMenuBar } from "./components/SvarogMenuBar";
+import {
+  LAYOUT_PRESETS,
+  type LayoutPresetId,
+  type LayoutState,
+  loadLayoutState,
+  saveLayoutState,
+} from "./components/ResizableLayout";
 import { SvarogRunnerWorkspace } from "./components/SvarogRunnerWorkspace";
 import { SvarogScenarioWorkspace } from "./components/SvarogScenarioWorkspace";
 import { SvarogTriggerWorkspace } from "./components/SvarogTriggerWorkspace";
@@ -24,7 +32,7 @@ import {
   tauriInvoke,
 } from "./tauriBridge";
 
-type ActiveTab = "scenario" | "triggers" | "bt" | "library" | "runner";
+type ActiveTab = "scenario" | "triggers" | "bt" | "library" | "doe" | "runner";
 
 interface LoadedAfsimProject {
   project_name: string;
@@ -47,6 +55,8 @@ export const App: React.FC = () => {
   const [selectedPlatIdx, setSelectedPlatIdx] = useState<number>(0);
 
   const [currentProjectDir, setCurrentProjectDir] = useState<string | null>(null);
+  const [autoReloadEnabled, setAutoReloadEnabled] = useState<boolean>(true);
+  const [layout, setLayout] = useState<LayoutState>(() => loadLayoutState());
   const [globalStatus, setGlobalStatus] = useState("");
   const [knownProjects, setKnownProjects] = useState<string[]>(["strait_air_defense_demo"]);
   const [behaviorFiles, setBehaviorFiles] = useState<string[]>(["bvr_crank_drag.txt", "sead_wild_weasel.txt"]);
@@ -60,6 +70,20 @@ export const App: React.FC = () => {
 
   const projectRef = useRef(project);
   projectRef.current = project;
+  const lastFingerprintRef = useRef<string>("");
+
+  const syncDirFingerprint = useCallback(async (dir: string | null) => {
+    if (!dir || !isTauriRuntime()) {
+      lastFingerprintRef.current = "";
+      return;
+    }
+    try {
+      const fp = await tauriInvoke<string>("get_project_dir_fingerprint", { dirPath: dir });
+      lastFingerprintRef.current = fp;
+    } catch {
+      // Ignore fingerprint errors
+    }
+  }, []);
 
   const commitProject = useCallback((next: AfsimProject, recordHistory = true) => {
     if (recordHistory) {
@@ -153,17 +177,19 @@ export const App: React.FC = () => {
       setProject(parsed);
       setSelectedPlatIdx(parsed.platforms.length > 0 ? 0 : -1);
       setCurrentProjectDir(loaded.project_dir);
+      void syncDirFingerprint(loaded.project_dir);
       recordRecentProject(loaded.project_dir);
       setTab("scenario");
       setGlobalStatus(`已打开工程 ${loaded.project_name} (${Object.keys(loaded.files).length} 个 .txt)`);
     },
-    [recordRecentProject]
+    [recordRecentProject, syncDirFingerprint]
   );
 
   const handleNewProject = useCallback(() => {
     commitProject(createBlankAfsimProject("new_afsim_scenario"));
     setSelectedPlatIdx(-1);
     setCurrentProjectDir(null);
+    lastFingerprintRef.current = "";
     setTab("scenario");
     setGlobalStatus("已新建空白 AFSIM 工程 (new_afsim_scenario)");
   }, [commitProject]);
@@ -204,13 +230,14 @@ export const App: React.FC = () => {
       setProject(parsed);
       setSelectedPlatIdx(parsed.platforms.length > 0 ? 0 : -1);
       setCurrentProjectDir(loaded.project_dir);
+      void syncDirFingerprint(loaded.project_dir);
       recordRecentProject(loaded.project_dir);
       setTab("scenario");
       setGlobalStatus(`已导入 ${file} (${Object.keys(loaded.files).length} 个关联文件)`);
     } catch (e) {
       setGlobalStatus(String(e));
     }
-  }, [currentProjectDir, recordRecentProject]);
+  }, [currentProjectDir, recordRecentProject, syncDirFingerprint]);
 
   const handleSaveProject = useCallback(async () => {
     const filesMap = generateAfsimProjectFiles(project);
@@ -242,13 +269,14 @@ export const App: React.FC = () => {
         customDir: currentProjectDir,
       });
       setCurrentProjectDir(res.saved_dir);
+      void syncDirFingerprint(res.saved_dir);
       recordRecentProject(res.saved_dir);
       setGlobalStatus(res.message);
       refreshProjects();
     } catch (e) {
       setGlobalStatus(String(e));
     }
-  }, [project, currentProjectDir, refreshProjects, recordRecentProject]);
+  }, [project, currentProjectDir, refreshProjects, recordRecentProject, syncDirFingerprint]);
 
   const handleExportProjectToDir = useCallback(async () => {
     const filesMap = generateAfsimProjectFiles(project);
@@ -285,6 +313,7 @@ export const App: React.FC = () => {
         files: filesMap,
       });
       setCurrentProjectDir(res.saved_dir);
+      void syncDirFingerprint(res.saved_dir);
       const existing = svarogConfig.recent_projects || [];
       const nextCfg = {
         ...svarogConfig,
@@ -491,6 +520,55 @@ export const App: React.FC = () => {
     handleDeleteSelected,
   ]);
 
+  const handleChangeLayout = useCallback((next: LayoutState) => {
+    setLayout(next);
+    saveLayoutState(next);
+    window.setTimeout(() => window.dispatchEvent(new Event("resize")), 20);
+  }, []);
+
+  useEffect(() => {
+    if (!isTauriRuntime() || !autoReloadEnabled || !currentProjectDir) return;
+    let active = true;
+    const timer = window.setInterval(async () => {
+      if (!active) return;
+      try {
+        const fp = await tauriInvoke<string>("get_project_dir_fingerprint", {
+          dirPath: currentProjectDir,
+        });
+        if (!active) return;
+        if (!lastFingerprintRef.current) {
+          lastFingerprintRef.current = fp;
+          return;
+        }
+        if (fp !== lastFingerprintRef.current) {
+          lastFingerprintRef.current = fp;
+          const loaded = await tauriInvoke<LoadedAfsimProject>("load_afsim_project_dir", {
+            dirPath: currentProjectDir,
+          });
+          if (!active) return;
+          const parsed = parseAfsimProjectFiles(loaded.files, loaded.project_name);
+          commitProject(parsed, true);
+          setGlobalStatus("检测到外部/MCP 改动，已自动热重载当前工程（Ctrl+Z 可撤销）");
+        }
+      } catch {
+        // Ignore transient read errors while external process writes files
+      }
+    }, 1500);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [autoReloadEnabled, currentProjectDir, commitProject]);
+
+  const handleApplyLayoutPreset = useCallback(
+    (pid: LayoutPresetId) => {
+      const next = { ...LAYOUT_PRESETS[pid].state };
+      handleChangeLayout(next);
+      setGlobalStatus(`已切换布局预设: ${LAYOUT_PRESETS[pid].label}`);
+    },
+    [handleChangeLayout]
+  );
+
   function handleSyncTreeToProject(tree: AfsimBtGraph) {
     const idx = project.behaviorTrees.findIndex((t) => t.name === tree.name);
     const nextTrees =
@@ -519,6 +597,8 @@ export const App: React.FC = () => {
         currentProjectDir={currentProjectDir}
         globalStatus={globalStatus}
         recentProjects={svarogConfig.recent_projects || []}
+        layout={layout}
+        autoReloadEnabled={autoReloadEnabled}
         canUndo={past.length > 0}
         canRedo={future.length > 0}
         hasSelectedPlatform={selectedPlatIdx >= 0 && Boolean(project.platforms[selectedPlatIdx])}
@@ -538,6 +618,15 @@ export const App: React.FC = () => {
         onReverseSelectedRoute={handleReverseSelectedRoute}
         onClearSelectedRoute={handleClearSelectedRoute}
         onSwitchTab={setTab}
+        onChangeLayout={handleChangeLayout}
+        onApplyLayoutPreset={handleApplyLayoutPreset}
+        onToggleAutoReload={() => {
+          setAutoReloadEnabled((prev) => {
+            const next = !prev;
+            setGlobalStatus(next ? "已开启外部/MCP 文件自动热重载" : "已关闭外部/MCP 自动热重载");
+            return next;
+          });
+        }}
         onResetDemoProject={() => {
           commitProject(createDefaultAfsimProject());
           setSelectedPlatIdx(0);
@@ -569,6 +658,9 @@ export const App: React.FC = () => {
           <button className={tab === "library" ? "active" : ""} onClick={() => setTab("library")}>
             AFSIM 类型库 ({libraryItems.length})
           </button>
+          <button className={tab === "doe" ? "active" : ""} onClick={() => setTab("doe")}>
+            实验设计 (DOE)
+          </button>
           <button className={tab === "runner" ? "active" : ""} onClick={() => setTab("runner")}>
             校验与运行
           </button>
@@ -585,6 +677,8 @@ export const App: React.FC = () => {
         <SvarogScenarioWorkspace
           project={project}
           currentProjectDir={currentProjectDir}
+          layout={layout}
+          onChangeLayout={handleChangeLayout}
           selectedPlatIdx={selectedPlatIdx}
           canUndo={past.length > 0}
           canRedo={future.length > 0}
@@ -595,6 +689,7 @@ export const App: React.FC = () => {
           onRedo={handleRedo}
           onChangeProjectDir={(dir) => {
             setCurrentProjectDir(dir);
+            void syncDirFingerprint(dir);
             if (dir) recordRecentProject(dir);
           }}
           knownProjects={knownProjects}
@@ -611,12 +706,16 @@ export const App: React.FC = () => {
       ) : tab === "triggers" ? (
         <SvarogTriggerWorkspace
           project={project}
+          layout={layout}
+          onChangeLayout={handleChangeLayout}
           onChangeProject={commitProject}
         />
       ) : tab === "bt" ? (
         <SvarogBehaviorTreeWorkspace
           behaviorFiles={behaviorFiles}
           projectTrees={project.behaviorTrees}
+          layout={layout}
+          onChangeLayout={handleChangeLayout}
           onSavedBehaviorFile={() => refreshBehaviors()}
           onSyncTreeToProject={handleSyncTreeToProject}
         />
@@ -634,6 +733,15 @@ export const App: React.FC = () => {
           onUpdateItems={setLibraryItems}
           onMountDirectoryToProject={handleMountDirectoryToProject}
         />
+      ) : tab === "doe" ? (
+        <SvarogDoeWorkspace
+          project={project}
+          currentProjectDir={currentProjectDir}
+          svarogConfig={svarogConfig}
+          layout={layout}
+          onChangeLayout={handleChangeLayout}
+          onPickMissionExe={() => void handlePickMissionExe()}
+        />
       ) : (
         <SvarogRunnerWorkspace
           project={project}
@@ -644,6 +752,7 @@ export const App: React.FC = () => {
           onSavedProject={(dir) => {
             if (dir) {
               setCurrentProjectDir(dir);
+              void syncDirFingerprint(dir);
               recordRecentProject(dir);
             }
             refreshProjects();

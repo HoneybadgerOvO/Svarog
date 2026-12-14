@@ -1,13 +1,14 @@
 {
   "name": "svarog-afsim-editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:exe": "npm.cmd run build && cargo build --release --manifest-path src-tauri/Cargo.toml && node -e \"require('fs').copyFileSync('src-tauri/target/release/svarog-desktop.exe', 'Svarog.exe')\"",
-    "test": "tsc -p tsconfig.test.json && node -e \"require('fs').writeFileSync('.test-dist/package.json', JSON.stringify({type:'commonjs'}))\" && node --test .test-dist/tests/afsim.test.js",
+    "build:mcp": "tsc -p tsconfig.mcp.json && node -e \"require('fs').writeFileSync('mcp-dist/package.json', JSON.stringify({type:'commonjs'}))\"",
+    "build:exe": "npm.cmd run build && npm.cmd run build:mcp && cargo build --release --manifest-path src-tauri/Cargo.toml && node -e \"const fs=require('fs'); fs.copyFileSync('src-tauri/target/release/svarog-desktop.exe','Svarog.exe'); if(fs.existsSync('src-tauri/target/release/WebView2Loader.dll')) fs.copyFileSync('src-tauri/target/release/WebView2Loader.dll','WebView2Loader.dll');\"",
+    "test": "tsc -p tsconfig.test.json && node -e \"require('fs').writeFileSync('.test-dist/package.json', JSON.stringify({type:'commonjs'}))\" && npm.cmd run build:mcp && node --test .test-dist/tests/afsim.test.js .test-dist/tests/mcp.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

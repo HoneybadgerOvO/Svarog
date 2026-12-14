@@ -1,6 +1,6 @@
 [package]
 name = "svarog-desktop"
-version = "0.1.0"
+version = "0.2.0"
 description = "Svarog AFSIM 2.9 Visual Scenario & Behavior Tree Editor (Tauri v2)"
 authors = ["Svarog Contributors"]
 edition = "2021"
