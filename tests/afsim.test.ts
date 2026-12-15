@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { generateAfsimBehaviorsTxt, makeAfsimBtTemplate, parseAfsimBehaviorsTxt } from "../src/afsim/btGenerator";
+import {
+  OFFLINE_BORDERS_GEOJSON,
+  OFFLINE_COASTLINES_GEOJSON,
+  OFFLINE_GRATICULE_GEOJSON,
+} from "../src/afsim/coastlines";
 import { formatAfsimLat, formatAfsimLon, parseCoordDeg } from "../src/afsim/coords";
 import { createDefaultAfsimProject } from "../src/afsim/defaults";
 import { generateFormationWingmen } from "../src/afsim/formations";
@@ -63,13 +68,15 @@ test("generates modular main.txt connecting ordered subfiles", () => {
   assert.ok(sigIdx < ptIdx && ptIdx < rtIdx && rtIdx < blueIdx, "Include ordering must satisfy AFSIM dependencies");
 });
 
-test("generates multi-waypoint routes with loop patrol and end_of_path", () => {
+test("generates multi-waypoint routes with loop patrol and mover at_end_of_path", () => {
   const project = createDefaultAfsimProject();
   const files = generateAfsimProjectFiles(project);
   const routes = files["routes/routes.txt"];
+  const ptypes = files["types/platform_types.txt"];
 
   assert.ok(routes.includes("route RT_Blue_F16C_Lead"));
-  assert.ok(routes.includes("end_of_path extrapolate"));
+  assert.ok(!routes.includes("end_of_path extrapolate"));
+  assert.ok(ptypes.includes("at_end_of_path extrapolate"));
   assert.ok(routes.includes("route RT_Blue_E2D_C2"));
   assert.ok(routes.includes("label START"));
   assert.ok(routes.includes("goto START"));
@@ -110,6 +117,7 @@ test("losslessly round-trips behavior trees via AFSIM behaviors.txt", () => {
   assert.ok(txt.includes("behavior bvr_crank_drag__b_rwr"));
   assert.ok(txt.includes("processor bvr_crank_drag_PROC WSF_SCRIPT_PROCESSOR"));
   assert.ok(txt.includes("behavior_tree"));
+  assert.ok(!txt.includes("return Success()"), "AFSIM 2.9 execute blocks must not call non-existent Success()");
 
   const parsed = parseAfsimBehaviorsTxt(txt);
   assert.equal(parsed.length, 2);
@@ -161,12 +169,31 @@ test("compiles and round-trips visual trigger graphs into scripts/events.txt", (
   assert.ok(txt.includes("WithinZone(\"SAM_MEZ_Red\")"));
   assert.ok(txt.includes("WsfSimulation.ExecuteAtTime("));
   assert.ok(txt.includes("observer"));
+  assert.ok(txt.includes("script void svarog_on_WEAPON_FIRED_tr_obs(WsfWeaponEngagement aWeaponEngagement, WsfTrack aTargetTrack)"));
   assert.ok(txt.includes("@svarog-triggers-meta"));
 
   const files = generateAfsimProjectFiles(proj);
+  assert.ok(!files["types/sensors.txt"].includes("antenna_gain "));
+  assert.ok(files["types/sensors.txt"].includes("antenna_pattern SVAROG_RADAR_ANTENNA"));
+  assert.ok(files["types/weapons.txt"].includes("incidental_damage_allowed false"));
+  assert.ok(files["types/weapons.txt"].includes("average_speed "));
+  assert.ok(!files["zones/zones.txt"].includes("minimum_altitude 0 m msl"));
+
   const parsed = parseAfsimProjectFiles(files, proj.config.projectName);
   assert.equal(parsed.triggerGraph.nodes.length, proj.triggerGraph.nodes.length);
   assert.equal(parsed.scripts.length, 0);
+
+  // Verify EMCON platform keeps radarType on round-trip
+  proj.platforms[5].radarEnabled = false;
+  const emconFiles = generateAfsimProjectFiles(proj);
+  const parsedEmcon = parseAfsimProjectFiles(emconFiles, proj.config.projectName);
+  const redEw = parsedEmcon.platforms.find((p) => p.name === "Red_EW_North");
+  assert.ok(redEw && redEw.radarEnabled === false && redEw.radarType !== "");
+
+  // Verify offline global Warlock map assets
+  assert.ok(OFFLINE_COASTLINES_GEOJSON.features.length > 500);
+  assert.ok(OFFLINE_BORDERS_GEOJSON.features.length === 1);
+  assert.ok(OFFLINE_GRATICULE_GEOJSON.features.length >= 30);
 });
 
 test("generates DOE matrices across all 5 sampling methods and injects parameters cleanly", () => {

@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 
 export type LayoutPresetId = "standard" | "wide_map" | "code_focus" | "zen_canvas";
 
@@ -10,6 +10,8 @@ export interface LayoutState {
   showRight: boolean;
   showBottom: boolean;
 }
+
+export type LayoutUpdater = LayoutState | ((prev: LayoutState) => LayoutState);
 
 export const DEFAULT_LAYOUT: LayoutState = {
   leftWidth: 270,
@@ -106,13 +108,44 @@ export const SplitHandle: React.FC<SplitHandleProps> = ({
   title,
 }) => {
   const activeRef = useRef(false);
+  const [dragging, setDragging] = useState(false);
+  const onDragRef = useRef(onDrag);
+  onDragRef.current = onDrag;
 
   function onPointerDown(ev: React.PointerEvent<HTMLDivElement>) {
     ev.preventDefault();
+    ev.stopPropagation();
+    const targetEl = ev.currentTarget;
+    try {
+      targetEl.setPointerCapture(ev.pointerId);
+    } catch {
+      // Ignore if pointer capture is unsupported
+    }
     activeRef.current = true;
+    setDragging(true);
     let lastPos = orientation === "vertical" ? ev.clientX : ev.clientY;
     document.body.style.userSelect = "none";
     document.body.style.cursor = orientation === "vertical" ? "col-resize" : "row-resize";
+
+    const cleanup = () => {
+      if (!activeRef.current) return;
+      activeRef.current = false;
+      setDragging(false);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+      try {
+        if (targetEl.hasPointerCapture(ev.pointerId)) {
+          targetEl.releasePointerCapture(ev.pointerId);
+        }
+      } catch {
+        // Ignore capture release errors
+      }
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", cleanup);
+      window.removeEventListener("pointercancel", cleanup);
+      window.removeEventListener("blur", cleanup);
+      window.dispatchEvent(new Event("resize"));
+    };
 
     const onMove = (me: PointerEvent) => {
       if (!activeRef.current) return;
@@ -120,27 +153,20 @@ export const SplitHandle: React.FC<SplitHandleProps> = ({
       const delta = curPos - lastPos;
       if (delta !== 0) {
         lastPos = curPos;
-        onDrag(delta);
+        onDragRef.current(delta);
         window.dispatchEvent(new Event("resize"));
       }
     };
 
-    const onUp = () => {
-      activeRef.current = false;
-      document.body.style.userSelect = "";
-      document.body.style.cursor = "";
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.dispatchEvent(new Event("resize"));
-    };
-
     window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointerup", cleanup);
+    window.addEventListener("pointercancel", cleanup);
+    window.addEventListener("blur", cleanup);
   }
 
   return (
     <div
-      className={orientation === "vertical" ? "split-handle-v" : "split-handle-h"}
+      className={`${orientation === "vertical" ? "split-handle-v" : "split-handle-h"}${dragging ? " dragging" : ""}`}
       onPointerDown={onPointerDown}
       onDoubleClick={onDoubleClick}
       title={title || (orientation === "vertical" ? "拖拽调整宽度（双击重置）" : "拖拽调整高度（双击重置）")}

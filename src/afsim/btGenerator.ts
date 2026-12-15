@@ -24,12 +24,12 @@ export const AFSIM_CONDITION_TEMPLATES: {
   {
     key: "has_confirmed_hostile_in_dlz",
     label: "DLZ 内确认敌目标",
-    script: "return PLATFORM.MasterTrackList().Count() > 0;",
+    script: "WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != \"missile\")) return true; } return false;",
   },
   {
     key: "has_subsurface_track",
     label: "水下潜艇航迹",
-    script: "return PLATFORM.MasterTrackList().Count() > 0;",
+    script: "WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != \"missile\")) return true; } return false;",
   },
   {
     key: "has_missile_in_flight",
@@ -39,12 +39,12 @@ export const AFSIM_CONDITION_TEMPLATES: {
   {
     key: "has_threat_within_mar",
     label: "威胁进入 MAR (<45km)",
-    script: "return PLATFORM.MasterTrackList().Count() > 0;",
+    script: "WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != \"missile\")) return true; } return false;",
   },
   {
     key: "has_cec_track",
     label: "存在共享火控航迹",
-    script: "return PLATFORM.MasterTrackList().Count() > 0;",
+    script: "WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != \"missile\")) return true; } return false;",
   },
   {
     key: "has_mald_ammo",
@@ -81,17 +81,17 @@ export const AFSIM_ACTION_TEMPLATES: {
   {
     key: "release_mald_screen",
     label: "释放诱饵/压制干扰",
-    script: "if (PLATFORM.WeaponCount() > 1) { PLATFORM.WeaponEntry(1).CueToTrack(PLATFORM.MasterTrackList().Entry(0)); }",
+    script: "if (PLATFORM.WeaponCount() > 1) { PLATFORM.WeaponEntry(1).TurnOn(); }",
   },
   {
     key: "fire_torpedo_best_sub",
     label: "发射反潜鱼雷",
-    script: "if (PLATFORM.MasterTrackList().Count() > 0 && PLATFORM.WeaponCount() > 0) { PLATFORM.WeaponEntry(0).Fire(PLATFORM.MasterTrackList().Entry(0)); }",
+    script: "if (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0) { WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != \"missile\")) { PLATFORM.WeaponEntry(0).Fire(t); break; } } }",
   },
   {
     key: "fire_best_hostile",
     label: "向最优航迹开火",
-    script: "if (PLATFORM.MasterTrackList().Count() > 0 && PLATFORM.WeaponCount() > 0) { PLATFORM.WeaponEntry(0).Fire(PLATFORM.MasterTrackList().Entry(0)); }",
+    script: "if (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0) { WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != \"missile\")) { PLATFORM.WeaponEntry(0).Fire(t); break; } } }",
   },
   {
     key: "drop_sonobuoy_screen",
@@ -252,7 +252,6 @@ export function generateSingleAfsimBehaviorTxt(tree: AfsimBtGraph): string {
         `      ${scriptBody}`,
         `   end_precondition`,
         `   execute`,
-        `      return Success();`,
         `   end_execute`,
         `end_behavior`,
         ``
@@ -270,7 +269,6 @@ export function generateSingleAfsimBehaviorTxt(tree: AfsimBtGraph): string {
         `   end_precondition`,
         `   execute`,
         `      ${scriptBody}`,
-        `      return Success();`,
         `   end_execute`,
         `end_behavior`,
         ``

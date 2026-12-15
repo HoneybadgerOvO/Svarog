@@ -9,7 +9,7 @@ import {
 } from "../afsim/btGenerator";
 import type { AfsimBtGraph, AfsimBtNode, BtNodeType } from "../afsim/types";
 import { isTauriRuntime, pickFile, saveFileDialog, tauriInvoke } from "../tauriBridge";
-import { clampLayout, DEFAULT_LAYOUT, type LayoutState, SplitHandle } from "./ResizableLayout";
+import { clampLayout, DEFAULT_LAYOUT, type LayoutState, type LayoutUpdater, SplitHandle } from "./ResizableLayout";
 
 type EvalStatus = "Success" | "Failure" | "Unvisited";
 
@@ -31,7 +31,7 @@ interface Props {
   behaviorFiles: string[];
   projectTrees: AfsimBtGraph[];
   layout: LayoutState;
-  onChangeLayout: (next: LayoutState) => void;
+  onChangeLayout: (next: LayoutUpdater) => void;
   onSavedBehaviorFile: (fileName: string) => void;
   onSyncTreeToProject: (tree: AfsimBtGraph) => void;
 }
@@ -522,8 +522,8 @@ export const SvarogBehaviorTreeWorkspace: React.FC<Props> = ({
             </div>
             <SplitHandle
               orientation="vertical"
-              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, leftWidth: layout.leftWidth + dx }))}
-              onDoubleClick={() => onChangeLayout({ ...layout, leftWidth: DEFAULT_LAYOUT.leftWidth })}
+              onDrag={(dx) => onChangeLayout((prev) => ({ ...prev, leftWidth: prev.leftWidth + dx }))}
+              onDoubleClick={() => onChangeLayout((prev) => ({ ...prev, leftWidth: DEFAULT_LAYOUT.leftWidth }))}
             />
           </>
         )}
@@ -618,8 +618,8 @@ export const SvarogBehaviorTreeWorkspace: React.FC<Props> = ({
           <>
             <SplitHandle
               orientation="vertical"
-              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, rightWidth: layout.rightWidth - dx }))}
-              onDoubleClick={() => onChangeLayout({ ...layout, rightWidth: DEFAULT_LAYOUT.rightWidth })}
+              onDrag={(dx) => onChangeLayout((prev) => ({ ...prev, rightWidth: prev.rightWidth - dx }))}
+              onDoubleClick={() => onChangeLayout((prev) => ({ ...prev, rightWidth: DEFAULT_LAYOUT.rightWidth }))}
             />
             <div className="bt-right" style={{ width: layout.rightWidth }}>
               <div className="panel-head-row">

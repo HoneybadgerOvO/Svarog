@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { LAYOUT_PRESETS, type LayoutPresetId, type LayoutState } from "./ResizableLayout";
+import { LAYOUT_PRESETS, type LayoutPresetId, type LayoutState, type LayoutUpdater } from "./ResizableLayout";
 
 type MenuId = "file" | "edit" | "view" | "tools" | null;
 
@@ -28,11 +28,13 @@ interface Props {
   onReverseSelectedRoute: () => void;
   onClearSelectedRoute: () => void;
   onSwitchTab: (tab: "scenario" | "triggers" | "bt" | "library" | "doe" | "runner") => void;
-  onChangeLayout: (next: LayoutState) => void;
+  onChangeLayout: (next: LayoutUpdater) => void;
   onApplyLayoutPreset: (preset: LayoutPresetId) => void;
   onToggleAutoReload: () => void;
   onResetDemoProject: () => void;
   onPickMissionExe: () => void;
+  onPickWarlockExe: () => void;
+  onLaunchWarlock: () => void;
   onAddLibraryDir: () => void;
   onRunValidation: () => void;
 }
@@ -67,6 +69,8 @@ export const SvarogMenuBar: React.FC<Props> = ({
   onToggleAutoReload,
   onResetDemoProject,
   onPickMissionExe,
+  onPickWarlockExe,
+  onLaunchWarlock,
   onAddLibraryDir,
   onRunValidation,
 }) => {
@@ -286,6 +290,14 @@ export const SvarogMenuBar: React.FC<Props> = ({
             <button className="menu-action" onClick={() => exec(onPickMissionExe)}>
               <span>选择 AFSIM mission.exe 路径...</span>
               <span className="menu-shortcut">Explorer</span>
+            </button>
+            <button className="menu-action" onClick={() => exec(onPickWarlockExe)}>
+              <span>选择 AFSIM warlock.exe 路径...</span>
+              <span className="menu-shortcut">Explorer</span>
+            </button>
+            <button className="menu-action" onClick={() => exec(onLaunchWarlock)}>
+              <span>启动 Warlock 可视化模拟</span>
+              <span className="menu-shortcut">Warlock</span>
             </button>
             <button className="menu-action" onClick={() => exec(onAddLibraryDir)}>
               <span>添加 AFSIM 类型库目录...</span>

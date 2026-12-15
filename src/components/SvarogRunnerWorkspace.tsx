@@ -19,6 +19,8 @@ interface Props {
   svarogConfig: SvarogConfig;
   onChangeConfig: (next: SvarogConfig) => void;
   onPickMissionExe: () => void;
+  onPickWarlockExe: () => void;
+  onLaunchWarlock: (saveFirst: boolean) => Promise<void>;
   onSavedProject: (savedDir?: string) => void;
 }
 
@@ -28,6 +30,8 @@ export const SvarogRunnerWorkspace: React.FC<Props> = ({
   svarogConfig,
   onChangeConfig,
   onPickMissionExe,
+  onPickWarlockExe,
+  onLaunchWarlock,
   onSavedProject,
 }) => {
   const [validation, setValidation] = useState<AfsimValidationResult | null>(null);
@@ -116,7 +120,7 @@ export const SvarogRunnerWorkspace: React.FC<Props> = ({
     }
   }
 
-  async function handleRunMission(parseOnly: boolean) {
+  async function handleRunMission(parseOnly: boolean, saveFirst = true) {
     if (!isTauriRuntime()) {
       setStatusMsg("浏览器预览模式无法启动本地 AFSIM mission.exe");
       return;
@@ -127,18 +131,22 @@ export const SvarogRunnerWorkspace: React.FC<Props> = ({
     }
     setBusy(true);
     try {
-      const savedDir = await handleValidateAndSave();
-      if (!savedDir) {
-        setBusy(false);
-        return;
+      let targetDir = currentProjectDir;
+      if (saveFirst) {
+        const savedDir = await handleValidateAndSave();
+        if (!savedDir) {
+          setBusy(false);
+          return;
+        }
+        targetDir = savedDir;
       }
       await tauriInvoke<string>("save_svarog_config", { config: svarogConfig });
-      setStatusMsg(parseOnly ? "正在调用 mission.exe --parse-only..." : "正在调用 AFSIM mission.exe 运行推演...");
+      setStatusMsg(parseOnly ? "正在调用 mission.exe -list-variables 校验语法..." : "正在调用 AFSIM mission.exe 运行推演...");
       const res = await tauriInvoke<AfsimRunResult>("run_afsim_mission", {
         projectName: project.config.projectName,
         missionExe: svarogConfig.mission_exe_path.trim(),
         parseOnly,
-        projectDir: savedDir,
+        projectDir: targetDir,
       });
       setRunResult(res);
       setStatusMsg(
@@ -155,6 +163,15 @@ export const SvarogRunnerWorkspace: React.FC<Props> = ({
     }
   }
 
+  async function handleWarlockClick(saveFirst: boolean) {
+    setBusy(true);
+    try {
+      await onLaunchWarlock(saveFirst);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="workspace-pad" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* 1. Mission.exe 配置与执行条 */}
@@ -166,10 +183,13 @@ export const SvarogRunnerWorkspace: React.FC<Props> = ({
               当前工程: <b className="mono">{project.config.projectName}</b> ({fileEntries.length} 个模块化 .txt)
             </span>
           </div>
-          <div className="editor-row">
+          <div className="editor-row" style={{ flexWrap: "wrap" }}>
             <button onClick={() => void handleValidateAndSave()} disabled={busy}>1. 静态校验并导出 .txt</button>
-            <button onClick={() => void handleRunMission(true)} disabled={busy}>2. mission.exe 语法检查</button>
-            <button className="btn-primary" onClick={() => void handleRunMission(false)} disabled={busy}>3. 运行 AFSIM 推演</button>
+            <button onClick={() => void handleRunMission(true, true)} disabled={busy}>2. mission.exe 语法检查</button>
+            <button className="btn-primary" onClick={() => void handleRunMission(false, true)} disabled={busy}>3. 运行 AFSIM 推演</button>
+            <button className="btn-primary" onClick={() => void handleWarlockClick(true)} disabled={busy}>4. 启动 Warlock 可视化模拟</button>
+            <button onClick={() => void handleRunMission(false, false)} disabled={busy} title="直接执行磁盘现有 main.txt，不从编辑器内存重写">直接运行磁盘工程</button>
+            <button onClick={() => void handleWarlockClick(false)} disabled={busy} title="直接用 Warlock 打开磁盘现有 main.txt，不从编辑器内存重写">Warlock 打开磁盘工程</button>
             <button
               onClick={() => void openInExplorer(currentProjectDir || `projects/${project.config.projectName}`)}
               disabled={busy}
@@ -179,7 +199,7 @@ export const SvarogRunnerWorkspace: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="editor-row">
+        <div className="editor-row" style={{ marginBottom: 6 }}>
           <label className="muted-txt" style={{ flex: 1, display: "flex", alignItems: "center", gap: 8 }}>
             mission.exe 路径:
             <input
@@ -191,6 +211,19 @@ export const SvarogRunnerWorkspace: React.FC<Props> = ({
           </label>
           <button className="btn-primary" onClick={onPickMissionExe}>浏览选择 mission.exe...</button>
           <button onClick={() => void handleSaveConfig()}>保存路径配置</button>
+        </div>
+
+        <div className="editor-row">
+          <label className="muted-txt" style={{ flex: 1, display: "flex", alignItems: "center", gap: 8 }}>
+            warlock.exe 路径:
+            <input
+              style={{ flex: 1 }}
+              value={svarogConfig.warlock_exe_path || ""}
+              onChange={(e) => onChangeConfig({ ...svarogConfig, warlock_exe_path: e.target.value })}
+              placeholder="留空时自动尝试使用 mission.exe 同目录下的 warlock.exe"
+            />
+          </label>
+          <button onClick={onPickWarlockExe}>浏览选择 warlock.exe...</button>
         </div>
         {statusMsg && <div className="muted-txt" style={{ marginTop: 8 }}>{statusMsg}</div>}
       </div>

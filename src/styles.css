@@ -240,23 +240,25 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   flex-shrink: 0;
 }
 .split-handle-v {
-  width: 5px;
+  width: 6px;
   flex-shrink: 0;
   cursor: col-resize;
-  background: transparent;
+  background: #182331;
   transition: background 0.15s;
+  touch-action: none;
   z-index: 15;
 }
-.split-handle-v:hover { background: var(--blue); }
+.split-handle-v:hover, .split-handle-v.dragging { background: var(--blue); }
 .split-handle-h {
-  height: 5px;
+  height: 6px;
   flex-shrink: 0;
   cursor: row-resize;
-  background: transparent;
+  background: #182331;
   transition: background 0.15s;
+  touch-action: none;
   z-index: 15;
 }
-.split-handle-h:hover { background: var(--blue); }
+.split-handle-h:hover, .split-handle-h.dragging { background: var(--blue); }
 .panel-head-row {
   display: flex;
   align-items: center;

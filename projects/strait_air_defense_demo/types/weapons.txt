@@ -3,7 +3,7 @@
 // ============================================================================
 
 weapon_effects SVAROG_DEFAULT_LETHALITY WSF_SPHERICAL_LETHALITY
-   allow_incidental_damage false
+   incidental_damage_allowed false
    minimum_radius 0 m
    maximum_radius 60 m
    threshold_damage 0.5
@@ -13,10 +13,13 @@ platform_type AIM120C_AAM_MSL_TYPE WSF_PLATFORM
    spatial_domain air
    icon missile
    mover WSF_STRAIGHT_LINE_MOVER
-      maximum_speed 1100 m/s
+      average_speed 1100 m/s
       maximum_lateral_acceleration 25.0 g
       guidance_mode lead_pursuit
    end_mover
+   processor seeker WSF_PERFECT_TRACKER
+      update_interval 0.5 sec
+   end_processor
    processor fuse WSF_AIR_TARGET_FUSE
       max_time_of_flight_to_detonate 180 sec
    end_processor
@@ -26,18 +29,23 @@ weapon AIM120C_AAM WSF_EXPLICIT_WEAPON
    launched_platform_type AIM120C_AAM_MSL_TYPE
    weapon_effects SVAROG_DEFAULT_LETHALITY
    quantity 4
-   maximum_range 120 km
-   firing_delay 2.0 sec
+   firing_delay 0.5 sec
+   salvo_interval 5.0 sec
+   slew_mode azimuth_and_elevation
+   azimuth_slew_limits -180.0 deg 180.0 deg
 end_weapon
 
 platform_type AGM88_HARM_MSL_TYPE WSF_PLATFORM
    spatial_domain air
    icon missile
    mover WSF_STRAIGHT_LINE_MOVER
-      maximum_speed 1100 m/s
+      average_speed 1100 m/s
       maximum_lateral_acceleration 25.0 g
       guidance_mode lead_pursuit
    end_mover
+   processor seeker WSF_PERFECT_TRACKER
+      update_interval 0.5 sec
+   end_processor
    processor fuse WSF_AIR_TARGET_FUSE
       max_time_of_flight_to_detonate 180 sec
    end_processor
@@ -47,18 +55,23 @@ weapon AGM88_HARM WSF_EXPLICIT_WEAPON
    launched_platform_type AGM88_HARM_MSL_TYPE
    weapon_effects SVAROG_DEFAULT_LETHALITY
    quantity 4
-   maximum_range 120 km
-   firing_delay 2.0 sec
+   firing_delay 0.5 sec
+   salvo_interval 5.0 sec
+   slew_mode azimuth_and_elevation
+   azimuth_slew_limits -180.0 deg 180.0 deg
 end_weapon
 
 platform_type PL15_AAM_MSL_TYPE WSF_PLATFORM
    spatial_domain air
    icon missile
    mover WSF_STRAIGHT_LINE_MOVER
-      maximum_speed 1100 m/s
+      average_speed 1100 m/s
       maximum_lateral_acceleration 25.0 g
       guidance_mode lead_pursuit
    end_mover
+   processor seeker WSF_PERFECT_TRACKER
+      update_interval 0.5 sec
+   end_processor
    processor fuse WSF_AIR_TARGET_FUSE
       max_time_of_flight_to_detonate 180 sec
    end_processor
@@ -68,18 +81,23 @@ weapon PL15_AAM WSF_EXPLICIT_WEAPON
    launched_platform_type PL15_AAM_MSL_TYPE
    weapon_effects SVAROG_DEFAULT_LETHALITY
    quantity 6
-   maximum_range 120 km
-   firing_delay 2.0 sec
+   firing_delay 0.5 sec
+   salvo_interval 5.0 sec
+   slew_mode azimuth_and_elevation
+   azimuth_slew_limits -180.0 deg 180.0 deg
 end_weapon
 
 platform_type SA10_SAM_MSL_TYPE WSF_PLATFORM
    spatial_domain air
    icon missile
    mover WSF_STRAIGHT_LINE_MOVER
-      maximum_speed 1100 m/s
+      average_speed 1100 m/s
       maximum_lateral_acceleration 25.0 g
       guidance_mode lead_pursuit
    end_mover
+   processor seeker WSF_PERFECT_TRACKER
+      update_interval 0.5 sec
+   end_processor
    processor fuse WSF_AIR_TARGET_FUSE
       max_time_of_flight_to_detonate 180 sec
    end_processor
@@ -89,6 +107,8 @@ weapon SA10_SAM WSF_EXPLICIT_WEAPON
    launched_platform_type SA10_SAM_MSL_TYPE
    weapon_effects SVAROG_DEFAULT_LETHALITY
    quantity 16
-   maximum_range 120 km
-   firing_delay 2.0 sec
+   firing_delay 0.5 sec
+   salvo_interval 5.0 sec
+   slew_mode azimuth_and_elevation
+   azimuth_slew_limits -180.0 deg 180.0 deg
 end_weapon

@@ -16,7 +16,7 @@ script void svarog_delay_l_delay()
 end_script
 
 // Observer handler for WEAPON_FIRED: 武器发射事件
-script void svarog_on_WEAPON_FIRED_tr_obs()
+script void svarog_on_WEAPON_FIRED_tr_obs(WsfWeaponEngagement aWeaponEngagement, WsfTrack aTargetTrack)
    if (!_svarog_once_l_once) {
       _svarog_once_l_once = true;
       WsfSimulation.ExecuteAtTime(TIME_NOW + 5.0, "svarog_delay_l_delay");

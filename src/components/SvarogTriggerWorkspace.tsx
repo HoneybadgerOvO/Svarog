@@ -13,7 +13,7 @@ import {
 } from "../afsim/triggerGenerator";
 import type { AfsimProject, AfsimTriggerNode } from "../afsim/types";
 import { isTauriRuntime, pickFile, saveFileDialog, tauriInvoke } from "../tauriBridge";
-import { clampLayout, DEFAULT_LAYOUT, type LayoutState, SplitHandle } from "./ResizableLayout";
+import { clampLayout, DEFAULT_LAYOUT, type LayoutState, type LayoutUpdater, SplitHandle } from "./ResizableLayout";
 
 const NODE_W = 186;
 const NODE_H = 66;
@@ -31,7 +31,7 @@ interface DrySandbox {
 interface Props {
   project: AfsimProject;
   layout: LayoutState;
-  onChangeLayout: (next: LayoutState) => void;
+  onChangeLayout: (next: LayoutUpdater) => void;
   onChangeProject: (next: AfsimProject, recordHistory?: boolean) => void;
 }
 
@@ -585,8 +585,8 @@ export const SvarogTriggerWorkspace: React.FC<Props> = ({
             </div>
             <SplitHandle
               orientation="vertical"
-              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, leftWidth: layout.leftWidth + dx }))}
-              onDoubleClick={() => onChangeLayout({ ...layout, leftWidth: DEFAULT_LAYOUT.leftWidth })}
+              onDrag={(dx) => onChangeLayout((prev) => ({ ...prev, leftWidth: prev.leftWidth + dx }))}
+              onDoubleClick={() => onChangeLayout((prev) => ({ ...prev, leftWidth: DEFAULT_LAYOUT.leftWidth }))}
             />
           </>
         )}
@@ -685,8 +685,8 @@ export const SvarogTriggerWorkspace: React.FC<Props> = ({
           <>
             <SplitHandle
               orientation="vertical"
-              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, rightWidth: layout.rightWidth - dx }))}
-              onDoubleClick={() => onChangeLayout({ ...layout, rightWidth: DEFAULT_LAYOUT.rightWidth })}
+              onDrag={(dx) => onChangeLayout((prev) => ({ ...prev, rightWidth: prev.rightWidth - dx }))}
+              onDoubleClick={() => onChangeLayout((prev) => ({ ...prev, rightWidth: DEFAULT_LAYOUT.rightWidth }))}
             />
             <div className="bt-right" style={{ width: layout.rightWidth }}>
               <div className="panel-head-row">

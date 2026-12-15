@@ -12,7 +12,6 @@ behavior bvr_crank_drag__b_rwr
       return PLATFORM.AuxDataBool("rwr_threat_active");
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
@@ -23,7 +22,6 @@ behavior bvr_crank_drag__b_notch
    end_precondition
    execute
       PLATFORM.TurnToHeading(PLATFORM.Heading() + 90.0);
-      return Success();
    end_execute
 end_behavior
 
@@ -33,17 +31,15 @@ behavior bvr_crank_drag__b_mif
       return PLATFORM.AuxDataInt("active_missiles") > 0;
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
 behavior bvr_crank_drag__b_mar
    // 威胁进 MAR (condition: has_threat_within_mar)
    precondition
-      return PLATFORM.MasterTrackList().Count() > 0;
+      WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != "missile")) return true; } return false;
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
@@ -54,17 +50,15 @@ behavior bvr_crank_drag__b_crank
    end_precondition
    execute
       PLATFORM.TurnToHeading(PLATFORM.Heading() + 45.0);
-      return Success();
    end_execute
 end_behavior
 
 behavior bvr_crank_drag__b_dlz
    // DLZ 内敌机 (condition: has_confirmed_hostile_in_dlz)
    precondition
-      return PLATFORM.MasterTrackList().Count() > 0;
+      WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != "missile")) return true; } return false;
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
@@ -74,7 +68,6 @@ behavior bvr_crank_drag__b_ammo
       return (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0);
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
@@ -84,8 +77,7 @@ behavior bvr_crank_drag__b_fire
       return true;
    end_precondition
    execute
-      if (PLATFORM.MasterTrackList().Count() > 0 && PLATFORM.WeaponCount() > 0) { PLATFORM.WeaponEntry(0).Fire(PLATFORM.MasterTrackList().Entry(0)); }
-      return Success();
+      if (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0) { WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != "missile")) { PLATFORM.WeaponEntry(0).Fire(t); break; } } }
    end_execute
 end_behavior
 
@@ -96,7 +88,6 @@ behavior bvr_crank_drag__b_cap
    end_precondition
    execute
       PLATFORM.FollowRoute(PLATFORM.Route());
-      return Success();
    end_execute
 end_behavior
 
@@ -135,7 +126,6 @@ behavior sead_wild_weasel__n_rwr
       return PLATFORM.AuxDataBool("rwr_threat_active");
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
@@ -146,17 +136,15 @@ behavior sead_wild_weasel__n_notch
    end_precondition
    execute
       PLATFORM.TurnToHeading(PLATFORM.Heading() + 90.0);
-      return Success();
    end_execute
 end_behavior
 
 behavior sead_wild_weasel__n_dlz
    // 射程内辐射源 (condition: has_confirmed_hostile_in_dlz)
    precondition
-      return PLATFORM.MasterTrackList().Count() > 0;
+      WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != "missile")) return true; } return false;
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
@@ -166,7 +154,6 @@ behavior sead_wild_weasel__n_ammo
       return (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0);
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
@@ -176,8 +163,7 @@ behavior sead_wild_weasel__n_fire
       return true;
    end_precondition
    execute
-      if (PLATFORM.MasterTrackList().Count() > 0 && PLATFORM.WeaponCount() > 0) { PLATFORM.WeaponEntry(0).Fire(PLATFORM.MasterTrackList().Entry(0)); }
-      return Success();
+      if (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0) { WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != "missile")) { PLATFORM.WeaponEntry(0).Fire(t); break; } } }
    end_execute
 end_behavior
 
@@ -188,7 +174,6 @@ behavior sead_wild_weasel__n_route
    end_precondition
    execute
       PLATFORM.FollowRoute(PLATFORM.Route());
-      return Success();
    end_execute
 end_behavior
 
@@ -220,7 +205,6 @@ behavior iads_defend__i_arm
       return PLATFORM.AuxDataBool("arm_inbound");
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
@@ -231,17 +215,15 @@ behavior iads_defend__i_off
    end_precondition
    execute
       if (PLATFORM.SensorCount() > 0) { PLATFORM.SensorEntry(0).TurnOff(); }
-      return Success();
    end_execute
 end_behavior
 
 behavior iads_defend__i_dlz
    // DLZ 内确认目标 (condition: has_confirmed_hostile_in_dlz)
    precondition
-      return PLATFORM.MasterTrackList().Count() > 0;
+      WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != "missile")) return true; } return false;
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
@@ -251,7 +233,6 @@ behavior iads_defend__i_ammo
       return (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0);
    end_precondition
    execute
-      return Success();
    end_execute
 end_behavior
 
@@ -261,8 +242,7 @@ behavior iads_defend__i_fire
       return true;
    end_precondition
    execute
-      if (PLATFORM.MasterTrackList().Count() > 0 && PLATFORM.WeaponCount() > 0) { PLATFORM.WeaponEntry(0).Fire(PLATFORM.MasterTrackList().Entry(0)); }
-      return Success();
+      if (PLATFORM.WeaponCount() > 0 && PLATFORM.WeaponEntry(0).QuantityRemaining() > 0) { WsfLocalTrackList tl = PLATFORM.MasterTrackList(); for (int i = 0; i < tl.Count(); i += 1) { WsfLocalTrack t = tl.Entry(i); if (t.SideValid() && t.Side() != PLATFORM.Side() && (!t.Target().IsValid() || t.Target().Icon() != "missile")) { PLATFORM.WeaponEntry(0).Fire(t); break; } } }
    end_execute
 end_behavior
 

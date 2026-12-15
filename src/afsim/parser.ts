@@ -192,7 +192,18 @@ export function parseAfsimProjectFiles(
   const sensorHints = new Map<string, { power?: string; range?: string }>();
   const typeHints = new Map<
     string,
-    { domain?: SpatialDomain; icon?: string; speed?: string; radarType?: string; weaponType?: string; weaponQty?: number; commNet?: string; jammerErp?: string }
+    {
+      domain?: SpatialDomain;
+      icon?: string;
+      speed?: string;
+      endOfPath?: "extrapolate" | "stop" | "remove";
+      radarType?: string;
+      radarEnabledDefault?: boolean;
+      weaponType?: string;
+      weaponQty?: number;
+      commNet?: string;
+      jammerErp?: string;
+    }
   >();
   const globalRoutes = new Map<
     string,
@@ -338,7 +349,18 @@ export function parseAfsimProjectFiles(
         });
       } else if (kw === "platform_type" && toks[1]) {
         const tName = toks[1];
-        const hint: { domain?: SpatialDomain; icon?: string; speed?: string; radarType?: string; weaponType?: string; weaponQty?: number; commNet?: string; jammerErp?: string } = {};
+        const hint: {
+          domain?: SpatialDomain;
+          icon?: string;
+          speed?: string;
+          endOfPath?: "extrapolate" | "stop" | "remove";
+          radarType?: string;
+          radarEnabledDefault?: boolean;
+          weaponType?: string;
+          weaponQty?: number;
+          commNet?: string;
+          jammerErp?: string;
+        } = {};
         i++;
         let depth = 0;
         let subSection = "";
@@ -347,12 +369,29 @@ export function parseAfsimProjectFiles(
           const clow = cur.toLowerCase();
           const ct = cur.split(/\s+/);
           if (clow === "end_platform_type" && depth === 0) break;
-          if (clow.startsWith("mover ") || clow.startsWith("sensor ") || clow.startsWith("weapon ") || clow.startsWith("comm ") || clow.startsWith("processor ")) {
+          const isPrefixed = ct[0].toLowerCase() === "edit" || ct[0].toLowerCase() === "add";
+          const effKw = (isPrefixed ? ct[1] : ct[0])?.toLowerCase() || "";
+          const offset = isPrefixed ? 1 : 0;
+          if (
+            effKw === "mover" ||
+            effKw === "sensor" ||
+            effKw === "weapon" ||
+            effKw === "comm" ||
+            effKw === "processor"
+          ) {
             depth++;
-            subSection = ct[0].toLowerCase();
-            if (subSection === "sensor" && ct[2]) hint.radarType = ct[2];
-            if (subSection === "weapon" && ct[2] && !ct[2].toUpperCase().includes("JAMMER")) hint.weaponType = ct[2];
-            if (subSection === "weapon" && ct[2]?.toUpperCase().includes("JAMMER")) hint.jammerErp = "350 kW";
+            subSection = effKw;
+            const itemType = ct[2 + offset] || "";
+            if (subSection === "sensor" && itemType) {
+              hint.radarType = itemType;
+              if (hint.radarEnabledDefault === undefined) hint.radarEnabledDefault = true;
+            }
+            if (subSection === "weapon" && itemType && !itemType.toUpperCase().includes("JAMMER")) {
+              hint.weaponType = itemType;
+            }
+            if (subSection === "weapon" && itemType.toUpperCase().includes("JAMMER")) {
+              hint.jammerErp = "350 kW";
+            }
           } else if (clow.startsWith("end_mover") || clow.startsWith("end_sensor") || clow.startsWith("end_weapon") || clow.startsWith("end_comm") || clow.startsWith("end_processor")) {
             depth = Math.max(0, depth - 1);
             subSection = "";
@@ -363,6 +402,13 @@ export function parseAfsimProjectFiles(
             hint.icon = ct[1];
           } else if (ct[0].toLowerCase() === "maximum_speed" && ct.length >= 3 && subSection === "mover") {
             hint.speed = `${ct[1]} ${ct[2]}`;
+          } else if (ct[0].toLowerCase() === "at_end_of_path" && ct[1] && subSection === "mover") {
+            const eop = ct[1].toLowerCase();
+            if (eop === "stop" || eop === "remove" || eop === "extrapolate") hint.endOfPath = eop;
+          } else if (ct[0].toLowerCase() === "off" && subSection === "sensor") {
+            hint.radarEnabledDefault = false;
+          } else if (ct[0].toLowerCase() === "on" && subSection === "sensor") {
+            hint.radarEnabledDefault = true;
           } else if (ct[0].toLowerCase() === "network_name" && ct[1] && subSection === "comm") {
             hint.commNet = ct[1];
           } else if (ct[0].toLowerCase() === "quantity" && ct[1] && subSection === "weapon") {
@@ -444,9 +490,9 @@ export function parseAfsimProjectFiles(
         let speed = hint?.speed || (inferred.domain === "land" ? "0 m/s" : "240 m/s");
         let waypoints: AfsimWaypoint[] = [];
         let loopRoute = false;
-        let endOfPath: "extrapolate" | "stop" | "remove" = "extrapolate";
+        let endOfPath: "extrapolate" | "stop" | "remove" = hint?.endOfPath || "extrapolate";
         const sHint = hint?.radarType ? sensorHints.get(hint.radarType) : undefined;
-        let radarEnabled = Boolean(hint?.radarType);
+        let radarEnabled = Boolean(hint?.radarType) && hint?.radarEnabledDefault !== false;
         let radarRange = sHint?.range || "150 km";
         const radarPower = sHint?.power || "45 kW";
         let weaponQty = hint?.weaponQty ?? 0;

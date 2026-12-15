@@ -277,6 +277,23 @@ export function makeTriggerTemplate(
   };
 }
 
+const OBSERVER_CALLBACK_SIGNATURES: Record<string, string> = {
+  WEAPON_FIRED: "WsfWeaponEngagement aWeaponEngagement, WsfTrack aTargetTrack",
+  WEAPON_HIT: "WsfWeaponEngagement aWeaponEngagement, WsfPlatform aTargetPlatform",
+  WEAPON_MISSED: "WsfWeaponEngagement aWeaponEngagement, WsfPlatform aTargetPlatform",
+  WEAPON_TERMINATED: "WsfWeaponEngagement aWeaponEngagement",
+  PLATFORM_ADDED: "WsfPlatform aPlatform",
+  PLATFORM_DELETED: "WsfPlatform aPlatform",
+  PLATFORM_INITIALIZED: "WsfPlatform aPlatform",
+  SENSOR_TRACK_INITIATED: "WsfPlatform aPlatform, WsfSensor aSensor, WsfTrack aTrack",
+  SENSOR_TRACK_UPDATED: "WsfPlatform aPlatform, WsfSensor aSensor, WsfTrack aTrack",
+  SENSOR_TRACK_DROPPED: "WsfPlatform aPlatform, WsfSensor aSensor, WsfTrack aTrack",
+  SENSOR_DETECTION_ATTEMPT: "WsfPlatform aPlatform, WsfSensor aSensor, WsfPlatform aTarget, WsfSensorInteraction aResult",
+  SIMULATION_COMPLETE: "",
+  SIMULATION_INITIALIZING: "",
+  SIMULATION_STARTING: "",
+};
+
 function escapeWsfStr(s: string): string {
   return (s || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
@@ -480,11 +497,12 @@ export function generateAfsimTriggerEventsTxt(
     } else if (root.kind === "observer") {
       const evName = sanitizeAfsimIdent(root.params.observerEvent || "WEAPON_FIRED", "WEAPON_FIRED");
       const fnName = `svarog_on_${evName}_${sanitizeAfsimIdent(root.id, "t")}`;
+      const sig = OBSERVER_CALLBACK_SIGNATURES[evName.toUpperCase()] ?? "";
       if (!observerEvents.has(evName)) observerEvents.set(evName, []);
       observerEvents.get(evName)!.push(fnName);
       delayScripts.push(
         `// Observer handler for ${evName}: ${root.label}`,
-        `script void ${fnName}()`,
+        `script void ${fnName}(${sig})`,
         ...(bodyLines.length ? bodyLines : ["   // no action connected"]),
         `end_script`,
         ``

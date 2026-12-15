@@ -31,7 +31,7 @@ import type {
   SpatialDomain,
 } from "../afsim/types";
 import { isTauriRuntime, pickFile, pickFolder, tauriInvoke } from "../tauriBridge";
-import { clampLayout, DEFAULT_LAYOUT, type LayoutState, SplitHandle } from "./ResizableLayout";
+import { clampLayout, DEFAULT_LAYOUT, type LayoutState, type LayoutUpdater, SplitHandle } from "./ResizableLayout";
 import { type BasemapMode, type EditorTool, SvarogMap2D } from "./SvarogMap2D";
 
 interface LoadedAfsimProject {
@@ -49,7 +49,7 @@ interface Props {
   project: AfsimProject;
   currentProjectDir: string | null;
   layout: LayoutState;
-  onChangeLayout: (next: LayoutState) => void;
+  onChangeLayout: (next: LayoutUpdater) => void;
   selectedPlatIdx: number;
   canUndo: boolean;
   canRedo: boolean;
@@ -65,6 +65,7 @@ interface Props {
   onRefreshProjects: () => void;
   onOpenRunner: () => void;
   onOpenTriggers: () => void;
+  onLaunchWarlock: () => void;
   onMenuNew: () => void;
   onMenuOpenDir: () => void;
   onMenuImportTxt: () => void;
@@ -132,6 +133,7 @@ export const SvarogScenarioWorkspace: React.FC<Props> = ({
   onRefreshProjects,
   onOpenRunner,
   onOpenTriggers,
+  onLaunchWarlock,
   onMenuNew,
   onMenuOpenDir,
   onMenuImportTxt,
@@ -147,7 +149,7 @@ export const SvarogScenarioWorkspace: React.FC<Props> = ({
   const [assetSearch, setAssetSearch] = useState("");
   const [activeAsset, setActiveAsset] = useState<PlaceableAfsimAsset | null>(BUILTIN_AFSIM_ASSETS[0]);
   const [tool, setTool] = useState<EditorTool>("select");
-  const [basemap, setBasemap] = useState<BasemapMode>("offline_coast");
+  const [basemap, setBasemap] = useState<BasemapMode>("warlock_tactical");
 
   const [showRadar, setShowRadar] = useState(true);
   const [showWeaponRange, setShowWeaponRange] = useState(false);
@@ -639,6 +641,7 @@ export const SvarogScenarioWorkspace: React.FC<Props> = ({
         <button onClick={handleValidate}>WSF 校验</button>
         <button onClick={handleSaveModular}>保存</button>
         <button className="btn-primary" onClick={onMenuExportDir}>导出到目录...</button>
+        <button onClick={onLaunchWarlock} title="保存当前工程并启动 AFSIM Warlock 进行实时可视化模拟">Warlock 模拟</button>
         <button onClick={onOpenRunner}>运行 →</button>
       </div>
 
@@ -755,8 +758,8 @@ export const SvarogScenarioWorkspace: React.FC<Props> = ({
         </div>
             <SplitHandle
               orientation="vertical"
-              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, leftWidth: layout.leftWidth + dx }))}
-              onDoubleClick={() => onChangeLayout({ ...layout, leftWidth: DEFAULT_LAYOUT.leftWidth })}
+              onDrag={(dx) => onChangeLayout((prev) => ({ ...prev, leftWidth: prev.leftWidth + dx }))}
+              onDoubleClick={() => onChangeLayout((prev) => ({ ...prev, leftWidth: DEFAULT_LAYOUT.leftWidth }))}
             />
           </>
         )}
@@ -818,8 +821,8 @@ export const SvarogScenarioWorkspace: React.FC<Props> = ({
             <>
               <SplitHandle
                 orientation="horizontal"
-                onDrag={(dy) => onChangeLayout(clampLayout({ ...layout, bottomHeight: layout.bottomHeight - dy }))}
-                onDoubleClick={() => onChangeLayout({ ...layout, bottomHeight: DEFAULT_LAYOUT.bottomHeight })}
+                onDrag={(dy) => onChangeLayout((prev) => ({ ...prev, bottomHeight: prev.bottomHeight - dy }))}
+                onDoubleClick={() => onChangeLayout((prev) => ({ ...prev, bottomHeight: DEFAULT_LAYOUT.bottomHeight }))}
               />
               <div className="cmo-unit-strip" style={{ height: layout.bottomHeight }}>
                 <button
@@ -852,8 +855,8 @@ export const SvarogScenarioWorkspace: React.FC<Props> = ({
           <>
             <SplitHandle
               orientation="vertical"
-              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, rightWidth: layout.rightWidth - dx }))}
-              onDoubleClick={() => onChangeLayout({ ...layout, rightWidth: DEFAULT_LAYOUT.rightWidth })}
+              onDrag={(dx) => onChangeLayout((prev) => ({ ...prev, rightWidth: prev.rightWidth - dx }))}
+              onDoubleClick={() => onChangeLayout((prev) => ({ ...prev, rightWidth: DEFAULT_LAYOUT.rightWidth }))}
             />
             <div className="cmo-inspector" style={{ width: layout.rightWidth }}>
               <div className="panel-head-row">
