@@ -2,14 +2,21 @@
 // Svarog Generated AFSIM 2.9 Sensors (types/sensors.txt)
 // ============================================================================
 
+antenna_pattern SVAROG_RADAR_ANTENNA
+   uniform_pattern
+      peak_gain 34 db
+      beamwidth 360 deg
+   end_uniform_pattern
+end_antenna_pattern
+
 sensor APG68_RADAR WSF_RADAR_SENSOR
    frame_time 2.0 sec
    maximum_range 145 km
    one_m2_detect_range 109 km
    transmitter
+      antenna_pattern SVAROG_RADAR_ANTENNA
       power 35 kW
       frequency 9.5 ghz
-      antenna_gain 34 db
    end_transmitter
    receiver
       bandwidth 2.0 mhz
@@ -27,9 +34,9 @@ sensor APY9_AEW_RADAR WSF_RADAR_SENSOR
    maximum_range 360 km
    one_m2_detect_range 270 km
    transmitter
+      antenna_pattern SVAROG_RADAR_ANTENNA
       power 140 kW
       frequency 9.5 ghz
-      antenna_gain 34 db
    end_transmitter
    receiver
       bandwidth 2.0 mhz
@@ -47,9 +54,9 @@ sensor RED_AESA_RADAR WSF_RADAR_SENSOR
    maximum_range 185 km
    one_m2_detect_range 139 km
    transmitter
+      antenna_pattern SVAROG_RADAR_ANTENNA
       power 50 kW
       frequency 9.5 ghz
-      antenna_gain 34 db
    end_transmitter
    receiver
       bandwidth 2.0 mhz
@@ -67,9 +74,9 @@ sensor FLAP_LID_RADAR WSF_RADAR_SENSOR
    maximum_range 180 km
    one_m2_detect_range 135 km
    transmitter
+      antenna_pattern SVAROG_RADAR_ANTENNA
       power 180 kW
       frequency 9.5 ghz
-      antenna_gain 34 db
    end_transmitter
    receiver
       bandwidth 2.0 mhz
@@ -87,9 +94,9 @@ sensor LONG_RANGE_EW_RADAR WSF_RADAR_SENSOR
    maximum_range 340 km
    one_m2_detect_range 255 km
    transmitter
+      antenna_pattern SVAROG_RADAR_ANTENNA
       power 260 kW
       frequency 9.5 ghz
-      antenna_gain 34 db
    end_transmitter
    receiver
       bandwidth 2.0 mhz

@@ -50,6 +50,9 @@ function renderSignaturesFile(platforms: AfsimPlatformDraft[]): string {
 
 function renderSensorsFile(platforms: AfsimPlatformDraft[]): string {
   const seen = new Set<string>();
+  const hasRadar = platforms.some(
+    (p) => Boolean(p.radarType) && p.domain !== "subsurface" && !p.radarType.toUpperCase().includes("SONAR")
+  );
   const blocks: string[] = [
     `// ============================================================================`,
     `// Svarog Generated AFSIM 2.9 Sensors (types/sensors.txt)`,
@@ -57,8 +60,20 @@ function renderSensorsFile(platforms: AfsimPlatformDraft[]): string {
     ``,
   ];
 
+  if (hasRadar) {
+    blocks.push(
+      `antenna_pattern SVAROG_RADAR_ANTENNA`,
+      `   uniform_pattern`,
+      `      peak_gain 34 db`,
+      `      beamwidth 360 deg`,
+      `   end_uniform_pattern`,
+      `end_antenna_pattern`,
+      ``
+    );
+  }
+
   for (const p of platforms) {
-    if (!p.radarEnabled && !p.radarType) continue;
+    if (!p.radarType && !p.radarEnabled) continue;
     const sName = sanitizeAfsimIdent(p.radarType || `${p.platformType}_RADAR`, "GENERIC_RADAR");
     if (seen.has(sName)) continue;
     seen.add(sName);
@@ -72,6 +87,8 @@ function renderSensorsFile(platforms: AfsimPlatformDraft[]): string {
         `sensor ${sName} WSF_PASSIVE_SENSOR`,
         `   frame_time 5.0 sec`,
         `   maximum_range ${rngKm.toFixed(0)} km`,
+        `   frequency_band 1.0 khz 18.0 ghz`,
+        `   detection_threshold 3.0 db`,
         `   reports_location`,
         `   reports_bearing`,
         `end_sensor`,
@@ -84,9 +101,9 @@ function renderSensorsFile(platforms: AfsimPlatformDraft[]): string {
         `   maximum_range ${rng}`,
         `   one_m2_detect_range ${Math.max(20, Math.round(rngKm * 0.75))} km`,
         `   transmitter`,
+        `      antenna_pattern SVAROG_RADAR_ANTENNA`,
         `      power ${pwr}`,
         `      frequency 9.5 ghz`,
-        `      antenna_gain 34 db`,
         `   end_transmitter`,
         `   receiver`,
         `      bandwidth 2.0 mhz`,
@@ -114,7 +131,7 @@ function renderWeaponsFile(platforms: AfsimPlatformDraft[]): string {
     `// ============================================================================`,
     ``,
     `weapon_effects SVAROG_DEFAULT_LETHALITY WSF_SPHERICAL_LETHALITY`,
-    `   allow_incidental_damage false`,
+    `   incidental_damage_allowed false`,
     `   minimum_radius 0 m`,
     `   maximum_radius 60 m`,
     `   threshold_damage 0.5`,
@@ -123,7 +140,7 @@ function renderWeaponsFile(platforms: AfsimPlatformDraft[]): string {
   ];
 
   for (const p of platforms) {
-    if (p.weaponType && p.weaponQty > 0) {
+    if (p.weaponType && p.weaponType.trim()) {
       const wName = sanitizeAfsimIdent(p.weaponType, "GENERIC_MISSILE");
       if (!seenWeapons.has(wName)) {
         seenWeapons.add(wName);
@@ -132,17 +149,19 @@ function renderWeaponsFile(platforms: AfsimPlatformDraft[]): string {
         const isAscm = wName.toUpperCase().includes("ASCM") || wName.toUpperCase().includes("YJ") || wName.toUpperCase().includes("JASSM");
         const mslDomain = isTorp ? "subsurface" : "air";
         const mslSpeed = isTorp ? "28 m/s" : isAscm ? "310 m/s" : "1100 m/s";
-        const mslRange = isTorp ? "45 km" : isAscm ? "220 km" : "120 km";
 
         blocks.push(
           `platform_type ${mslType} WSF_PLATFORM`,
           `   spatial_domain ${mslDomain}`,
           `   icon missile`,
           `   mover WSF_STRAIGHT_LINE_MOVER`,
-          `      maximum_speed ${mslSpeed}`,
+          `      average_speed ${mslSpeed}`,
           `      maximum_lateral_acceleration 25.0 g`,
           `      guidance_mode lead_pursuit`,
           `   end_mover`,
+          `   processor seeker WSF_PERFECT_TRACKER`,
+          `      update_interval 0.5 sec`,
+          `   end_processor`,
           `   processor fuse WSF_AIR_TARGET_FUSE`,
           `      max_time_of_flight_to_detonate 180 sec`,
           `   end_processor`,
@@ -151,9 +170,11 @@ function renderWeaponsFile(platforms: AfsimPlatformDraft[]): string {
           `weapon ${wName} WSF_EXPLICIT_WEAPON`,
           `   launched_platform_type ${mslType}`,
           `   weapon_effects SVAROG_DEFAULT_LETHALITY`,
-          `   quantity ${Math.max(1, p.weaponQty)}`,
-          `   maximum_range ${mslRange}`,
-          `   firing_delay 2.0 sec`,
+          `   quantity ${Math.max(1, p.weaponQty || 1)}`,
+          `   firing_delay 0.5 sec`,
+          `   salvo_interval 5.0 sec`,
+          `   slew_mode azimuth_and_elevation`,
+          `   azimuth_slew_limits -180.0 deg 180.0 deg`,
           `end_weapon`,
           ``
         );
@@ -213,18 +234,21 @@ function renderPlatformTypesFile(platforms: AfsimPlatformDraft[]): string {
         `      default_radial_acceleration 5.0 g`,
         `      default_linear_acceleration 1.5 g`,
         `      maximum_speed ${p.speed || "260 m/s"}`,
+        `      at_end_of_path ${p.endOfPath || "extrapolate"}`,
         `   end_mover`
       );
     } else if (p.domain === "surface") {
       lines.push(
         `   mover WSF_SURFACE_MOVER`,
         `      maximum_speed ${p.speed || "15 m/s"}`,
+        `      at_end_of_path ${p.endOfPath || "extrapolate"}`,
         `   end_mover`
       );
     } else if (p.domain === "subsurface") {
       lines.push(
         `   mover WSF_SUBSURFACE_MOVER`,
         `      maximum_speed ${p.speed || "10 m/s"}`,
+        `      at_end_of_path ${p.endOfPath || "extrapolate"}`,
         `   end_mover`
       );
     }
@@ -235,14 +259,14 @@ function renderPlatformTypesFile(platforms: AfsimPlatformDraft[]): string {
       `   end_comm`
     );
 
-    if (p.radarEnabled && p.radarType) {
-      const sName = sanitizeAfsimIdent(p.radarType, "GENERIC_RADAR");
-      lines.push(`   sensor primary_radar ${sName}`, `      on`, `   end_sensor`);
+    if (p.radarType || p.radarEnabled) {
+      const sName = sanitizeAfsimIdent(p.radarType || `${tName}_RADAR`, "GENERIC_RADAR");
+      lines.push(`   sensor primary_radar ${sName}`, `      ${p.radarEnabled ? "on" : "off"}`, `   end_sensor`);
     }
 
-    if (p.weaponType && p.weaponQty > 0) {
+    if (p.weaponType && p.weaponType.trim()) {
       const wName = sanitizeAfsimIdent(p.weaponType, "GENERIC_MISSILE");
-      lines.push(`   weapon primary_wpn ${wName}`, `      quantity ${p.weaponQty}`, `   end_weapon`);
+      lines.push(`   weapon primary_wpn ${wName}`, `      quantity ${Math.max(0, p.weaponQty)}`, `   end_weapon`);
     }
 
     if (p.jammerErp) {
@@ -293,8 +317,6 @@ function renderRoutesFile(platforms: AfsimPlatformDraft[]): string {
     });
     if (p.loopRoute) {
       blocks.push(`   goto START`);
-    } else {
-      blocks.push(`   end_of_path ${p.endOfPath || "extrapolate"}`);
     }
     blocks.push(`end_route`, ``);
   }
@@ -448,10 +470,10 @@ function renderZonesFile(zones: AfsimZoneDraft[]): string {
       }
     }
     if (z.minAlt) {
-      blocks.push(`   minimum_altitude ${z.minAlt} ${z.altRef || "msl"}`);
+      blocks.push(`   minimum_altitude ${z.minAlt}`);
     }
     if (z.maxAlt) {
-      blocks.push(`   maximum_altitude ${z.maxAlt} ${z.altRef || "msl"}`);
+      blocks.push(`   maximum_altitude ${z.maxAlt}`);
     }
     blocks.push(`end_zone`, ``);
   }

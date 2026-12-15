@@ -20,6 +20,8 @@ use std::process::Command;
 #[derive(Debug, Serialize, Deserialize, Clone)]
 struct SvarogConfig {
     mission_exe_path: String,
+    #[serde(default)]
+    warlock_exe_path: String,
     library_paths: Vec<String>,
     last_output_dir: String,
     #[serde(default)]
@@ -30,6 +32,7 @@ impl Default for SvarogConfig {
     fn default() -> Self {
         Self {
             mission_exe_path: String::new(),
+            warlock_exe_path: String::new(),
             library_paths: Vec::new(),
             last_output_dir: String::new(),
             recent_projects: Vec::new(),
@@ -58,6 +61,14 @@ struct AfsimRunResult {
     stdout: String,
     stderr: String,
     output_files: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct LaunchWarlockResult {
+    ok: bool,
+    pid: u32,
+    command: String,
+    message: String,
 }
 
 fn svarog_root() -> PathBuf {
@@ -620,7 +631,7 @@ fn run_afsim_mission(
 
     let mut args = Vec::new();
     if parse_only {
-        args.push("--parse-only".to_string());
+        args.push("-list-variables".to_string());
     }
     args.push("main.txt".to_string());
 
@@ -763,6 +774,65 @@ fn cancel_doe_experiment() {
     cancel_doe_impl();
 }
 
+#[tauri::command]
+fn launch_afsim_warlock(
+    project_name: String,
+    warlock_exe: Option<String>,
+    mission_exe: Option<String>,
+    project_dir: Option<String>,
+) -> Result<LaunchWarlockResult, String> {
+    let explicit = warlock_exe.unwrap_or_default().trim().to_string();
+    let exe_path = if !explicit.is_empty() {
+        let p = PathBuf::from(&explicit);
+        if !p.is_file() {
+            return Err(format!("找不到指定的 Warlock 可执行文件: {}", p.display()));
+        }
+        p
+    } else {
+        let m = mission_exe.unwrap_or_default().trim().to_string();
+        if m.is_empty() {
+            return Err("请先配置 warlock.exe 或 mission.exe 路径（工具 → 选择 AFSIM warlock.exe）".to_string());
+        }
+        let m_path = PathBuf::from(&m);
+        let sibling = m_path
+            .parent()
+            .map(|dir| dir.join("warlock.exe"))
+            .unwrap_or_else(|| PathBuf::from("warlock.exe"));
+        if !sibling.is_file() {
+            return Err(format!(
+                "在 mission.exe 同目录下未找到 warlock.exe ({})，请手动选择 warlock.exe",
+                sibling.display()
+            ));
+        }
+        sibling
+    };
+
+    let safe = sanitize_project_name(&project_name)?;
+    let proj_dir = match project_dir {
+        Some(d) if !d.trim().is_empty() => PathBuf::from(d.trim()),
+        _ => svarog_root().join("projects").join(&safe),
+    };
+    let main_txt = proj_dir.join("main.txt");
+    if !main_txt.is_file() {
+        return Err(format!("找不到工程入口文件 {}，请先保存工程", main_txt.display()));
+    }
+    fs::create_dir_all(proj_dir.join("output")).ok();
+
+    let cmd_str = format!("\"{}\" main.txt", exe_path.display());
+    let child = Command::new(&exe_path)
+        .current_dir(&proj_dir)
+        .arg("main.txt")
+        .spawn()
+        .map_err(|e| format!("启动 AFSIM Warlock 失败: {e}"))?;
+    let pid = child.id();
+    Ok(LaunchWarlockResult {
+        ok: true,
+        pid,
+        command: cmd_str,
+        message: format!("已启动 AFSIM Warlock 可视化模拟 (PID {pid})，正在加载 {safe}/main.txt"),
+    })
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -786,6 +856,7 @@ fn main() {
             get_svarog_config,
             save_svarog_config,
             run_afsim_mission,
+            launch_afsim_warlock,
             get_svarog_root_path,
             get_project_dir_fingerprint,
             export_doe_experiment,

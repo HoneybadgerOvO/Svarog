@@ -1,0 +1,30 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Tactical Zones (zones/zones.txt)
+// ============================================================================
+
+// @svarog-zone side=neutral color=#a3e635
+zone Contested_Airspace
+   circular
+   position 24.420n 119.350e
+   maximum_radius 90 km
+   minimum_altitude 3000 m
+   maximum_altitude 13000 m
+end_zone
+
+// @svarog-zone side=blue color=#38bdf8
+zone Blue_CAP_Orbit
+   circular
+   position 24.300n 117.980e
+   maximum_radius 45 km
+   minimum_altitude 6000 m
+   maximum_altitude 12000 m
+end_zone
+
+// @svarog-zone side=red color=#f87171
+zone Red_CAP_Orbit
+   circular
+   position 24.400n 120.780e
+   maximum_radius 45 km
+   minimum_altitude 6000 m
+   maximum_altitude 12000 m
+end_zone

@@ -16,14 +16,14 @@ import {
 import { generateAfsimProjectFiles } from "../afsim/generator";
 import type { AfsimProject, SvarogConfig } from "../afsim/types";
 import { isTauriRuntime, openInExplorer, saveFileDialog, tauriInvoke } from "../tauriBridge";
-import { clampLayout, DEFAULT_LAYOUT, type LayoutState, SplitHandle } from "./ResizableLayout";
+import { clampLayout, DEFAULT_LAYOUT, type LayoutState, type LayoutUpdater, SplitHandle } from "./ResizableLayout";
 
 interface Props {
   project: AfsimProject;
   currentProjectDir: string | null;
   svarogConfig: SvarogConfig;
   layout: LayoutState;
-  onChangeLayout: (next: LayoutState) => void;
+  onChangeLayout: (next: LayoutUpdater) => void;
   onPickMissionExe: () => void;
 }
 
@@ -618,8 +618,8 @@ export const SvarogDoeWorkspace: React.FC<Props> = ({
 
             <SplitHandle
               orientation="vertical"
-              onDrag={(dx) => onChangeLayout(clampLayout({ ...layout, leftWidth: layout.leftWidth + dx }))}
-              onDoubleClick={() => onChangeLayout(clampLayout({ ...layout, leftWidth: DEFAULT_LAYOUT.leftWidth }))}
+              onDrag={(dx) => onChangeLayout((prev) => ({ ...prev, leftWidth: prev.leftWidth + dx }))}
+              onDoubleClick={() => onChangeLayout((prev) => ({ ...prev, leftWidth: DEFAULT_LAYOUT.leftWidth }))}
             />
           </>
         )}

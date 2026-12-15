@@ -16,6 +16,7 @@ platform_type F16C_CAP_TYPE WSF_PLATFORM
       default_radial_acceleration 5.0 g
       default_linear_acceleration 1.5 g
       maximum_speed 260 m/s
+      at_end_of_path extrapolate
    end_mover
    comm tactical_comm SVAROG_TACTICAL_COMM
       network_name LINK16_NET
@@ -40,6 +41,7 @@ platform_type F16CJ_SEAD_TYPE WSF_PLATFORM
       default_radial_acceleration 5.0 g
       default_linear_acceleration 1.5 g
       maximum_speed 255 m/s
+      at_end_of_path extrapolate
    end_mover
    comm tactical_comm SVAROG_TACTICAL_COMM
       network_name LINK16_NET
@@ -64,6 +66,7 @@ platform_type E2D_AEW_TYPE WSF_PLATFORM
       default_radial_acceleration 5.0 g
       default_linear_acceleration 1.5 g
       maximum_speed 180 m/s
+      at_end_of_path extrapolate
    end_mover
    comm tactical_comm SVAROG_TACTICAL_COMM
       network_name LINK16_NET
@@ -85,6 +88,7 @@ platform_type J16_CAP_TYPE WSF_PLATFORM
       default_radial_acceleration 5.0 g
       default_linear_acceleration 1.5 g
       maximum_speed 265 m/s
+      at_end_of_path extrapolate
    end_mover
    comm tactical_comm SVAROG_TACTICAL_COMM
       network_name RED_IADS_NET

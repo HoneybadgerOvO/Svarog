@@ -1,0 +1,16 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Trigger Flows & Scripts (scripts/events.txt)
+// @svarog-triggers-meta {"nodes":[{"id":"tr_1","category":"trigger","kind":"at_time","label":"t = 45 秒","x":26,"y":26,"next":["c_1"],"params":{"timeExpr":"45 sec","timeMode":"absolute"}},{"id":"c_1","category":"condition","kind":"platform_alive","label":"Blue_F16C_Lead 存活","x":254,"y":26,"next":["a_1","a_2"],"params":{"platform":"Blue_F16C_Lead"}},{"id":"a_1","category":"action","kind":"turn_heading","label":"转向 115°","x":482,"y":26,"next":[],"params":{"platform":"Blue_F16C_Lead","headingDeg":"115"}},{"id":"a_2","category":"action","kind":"set_speed","label":"加速至 290 m/s","x":482,"y":128,"next":[],"params":{"platform":"Blue_F16C_Lead","speedMps":"290"}}]}
+// ============================================================================
+
+// Trigger: t = 45 秒
+execute at_time 45 sec absolute
+   if (WsfSimulation.FindPlatform("Blue_F16C_Lead").IsValid()) {
+      // 转向 115°
+      WsfPlatform p_a_1 = WsfSimulation.FindPlatform("Blue_F16C_Lead");
+      if (p_a_1.IsValid()) { p_a_1.TurnToHeading(115.0); }
+      // 加速至 290 m/s
+      WsfPlatform p_a_2 = WsfSimulation.FindPlatform("Blue_F16C_Lead");
+      if (p_a_2.IsValid()) { p_a_2.GoToSpeed(290.0); }
+   }
+end_execute

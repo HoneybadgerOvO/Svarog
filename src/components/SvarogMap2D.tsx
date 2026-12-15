@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import maplibregl, { type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { OFFLINE_COASTLINES_GEOJSON } from "../afsim/coastlines";
+import {
+  OFFLINE_BORDERS_GEOJSON,
+  OFFLINE_COASTLINES_GEOJSON,
+  OFFLINE_GRATICULE_GEOJSON,
+} from "../afsim/coastlines";
 import {
   bearingDeg,
   formatAfsimLat,
@@ -30,7 +34,12 @@ export type EditorTool =
   | "zone_poly"
   | "measure";
 
-export type BasemapMode = "offline_coast" | "grid_only" | "online_dark";
+export type BasemapMode =
+  | "warlock_tactical"
+  | "warlock_globe"
+  | "offline_coast"
+  | "grid_only"
+  | "online_dark";
 
 interface Props {
   platforms: AfsimPlatformDraft[];
@@ -92,10 +101,25 @@ function estimateWeaponRangeKm(weaponType: string, qty: number): number {
 }
 
 function buildBasemapStyle(mode: BasemapMode): StyleSpecification {
+  const coastSource = {
+    type: "geojson" as const,
+    data: OFFLINE_COASTLINES_GEOJSON as unknown as maplibregl.GeoJSONSourceSpecification["data"],
+  };
+  const borderSource = {
+    type: "geojson" as const,
+    data: OFFLINE_BORDERS_GEOJSON as unknown as maplibregl.GeoJSONSourceSpecification["data"],
+  };
+  const graticuleSource = {
+    type: "geojson" as const,
+    data: OFFLINE_GRATICULE_GEOJSON as unknown as maplibregl.GeoJSONSourceSpecification["data"],
+  };
+
   if (mode === "online_dark") {
     return {
       version: 8,
       sources: {
+        coastlines: coastSource,
+        borders: borderSource,
         carto: {
           type: "raster",
           tiles: ["https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],
@@ -104,40 +128,130 @@ function buildBasemapStyle(mode: BasemapMode): StyleSpecification {
       },
       layers: [
         { id: "bg", type: "background", paint: { "background-color": "#091017" } },
-        { id: "carto-layer", type: "raster", source: "carto", paint: { "raster-opacity": 0.72 } },
-      ],
-    };
-  }
-  if (mode === "offline_coast") {
-    return {
-      version: 8,
-      sources: {
-        coastlines: {
-          type: "geojson",
-          data: OFFLINE_COASTLINES_GEOJSON as unknown as maplibregl.GeoJSONSourceSpecification["data"],
-        },
-      },
-      layers: [
-        { id: "bg", type: "background", paint: { "background-color": "#09121b" } },
         {
           id: "land-fill",
           type: "fill",
           source: "coastlines",
-          paint: { "fill-color": "#13212f", "fill-opacity": 0.92 },
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": "#13212f", "fill-opacity": 0.9 },
         },
         {
           id: "land-outline",
           type: "line",
           source: "coastlines",
-          paint: { "line-color": "#2f4e6d", "line-width": 1.3 },
+          paint: { "line-color": "#2f4e6d", "line-width": 1.0 },
+        },
+        {
+          id: "borders-line",
+          type: "line",
+          source: "borders",
+          paint: { "line-color": "#274052", "line-width": 0.7 },
+        },
+        { id: "carto-layer", type: "raster", source: "carto", paint: { "raster-opacity": 0.78 } },
+      ],
+    };
+  }
+
+  if (mode === "warlock_tactical" || mode === "warlock_globe") {
+    return {
+      version: 8,
+      sources: {
+        graticule: graticuleSource,
+        coastlines: coastSource,
+        borders: borderSource,
+      },
+      layers: [
+        { id: "bg", type: "background", paint: { "background-color": "#061524" } },
+        {
+          id: "graticule-minor",
+          type: "line",
+          source: "graticule",
+          filter: ["!=", ["get", "role"], "major"],
+          paint: { "line-color": "#12304b", "line-width": 0.7, "line-opacity": 0.65 },
+        },
+        {
+          id: "graticule-major",
+          type: "line",
+          source: "graticule",
+          filter: ["==", ["get", "role"], "major"],
+          paint: { "line-color": "#1d4d73", "line-width": 1.1, "line-opacity": 0.85 },
+        },
+        {
+          id: "land-fill",
+          type: "fill",
+          source: "coastlines",
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": "#172a24", "fill-opacity": 0.94 },
+        },
+        {
+          id: "borders-line",
+          type: "line",
+          source: "borders",
+          paint: { "line-color": "#2d4c5c", "line-width": 0.85, "line-dasharray": [3, 2], "line-opacity": 0.8 },
+        },
+        {
+          id: "land-outline",
+          type: "line",
+          source: "coastlines",
+          paint: { "line-color": "#4a90b8", "line-width": 1.15 },
         },
       ],
     };
   }
+
+  if (mode === "offline_coast") {
+    return {
+      version: 8,
+      sources: {
+        graticule: graticuleSource,
+        coastlines: coastSource,
+        borders: borderSource,
+      },
+      layers: [
+        { id: "bg", type: "background", paint: { "background-color": "#09121b" } },
+        {
+          id: "graticule-minor",
+          type: "line",
+          source: "graticule",
+          paint: { "line-color": "#122133", "line-width": 0.6, "line-opacity": 0.55 },
+        },
+        {
+          id: "land-fill",
+          type: "fill",
+          source: "coastlines",
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": "#13212f", "fill-opacity": 0.92 },
+        },
+        {
+          id: "borders-line",
+          type: "line",
+          source: "borders",
+          paint: { "line-color": "#263f54", "line-width": 0.75 },
+        },
+        {
+          id: "land-outline",
+          type: "line",
+          source: "coastlines",
+          paint: { "line-color": "#2f4e6d", "line-width": 1.2 },
+        },
+      ],
+    };
+  }
+
   return {
     version: 8,
-    sources: {},
-    layers: [{ id: "bg", type: "background", paint: { "background-color": "#091017" } }],
+    sources: {
+      graticule: graticuleSource,
+    },
+    layers: [
+      { id: "bg", type: "background", paint: { "background-color": "#091017" } },
+      {
+        id: "graticule-minor",
+        type: "line",
+        source: "graticule",
+        paint: { "line-color": "#14263b", "line-width": 0.8, "line-opacity": 0.6 },
+      },
+    ],
   };
 }
 
@@ -270,31 +384,36 @@ export const SvarogMap2D: React.FC<Props> = ({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, rect.width, rect.height);
 
-    // 1. Tactical lat/lon grid (0.5 deg)
+    // 1. Adaptive tactical lat/lon grid
     const bounds = map.getBounds();
-    const minLon = Math.floor(bounds.getWest() * 2) / 2;
-    const maxLon = bounds.getEast() + 0.5;
-    const minLat = Math.floor(bounds.getSouth() * 2) / 2;
-    const maxLat = bounds.getNorth() + 0.5;
-    ctx.strokeStyle = "rgba(36, 52, 71, 0.48)";
+    const spanLon = Math.max(0.2, Math.abs(bounds.getEast() - bounds.getWest()));
+    const gridStep = spanLon > 120 ? 30 : spanLon > 45 ? 10 : spanLon > 15 ? 2 : 0.5;
+    const minLon = Math.max(-180, Math.floor(bounds.getWest() / gridStep) * gridStep);
+    const maxLon = Math.min(180, bounds.getEast() + gridStep);
+    const minLat = Math.max(-85, Math.floor(bounds.getSouth() / gridStep) * gridStep);
+    const maxLat = Math.min(85, bounds.getNorth() + gridStep);
+    const dec = gridStep < 1 ? 1 : 0;
+    ctx.strokeStyle = "rgba(36, 52, 71, 0.42)";
     ctx.lineWidth = 1;
     ctx.font = "10px Consolas, monospace";
     ctx.fillStyle = "#526b84";
-    for (let lon = minLon; lon <= maxLon; lon += 0.5) {
-      const p = map.project([lon, bounds.getCenter().lat]);
-      ctx.beginPath();
-      ctx.moveTo(p.x, 0);
-      ctx.lineTo(p.x, rect.height);
-      ctx.stroke();
-      ctx.fillText(`${Math.abs(lon).toFixed(1)}${lon >= 0 ? "e" : "w"}`, p.x + 3, rect.height - 6);
-    }
-    for (let lat = minLat; lat <= maxLat; lat += 0.5) {
-      const p = map.project([bounds.getCenter().lng, lat]);
-      ctx.beginPath();
-      ctx.moveTo(0, p.y);
-      ctx.lineTo(rect.width, p.y);
-      ctx.stroke();
-      ctx.fillText(`${Math.abs(lat).toFixed(1)}${lat >= 0 ? "n" : "s"}`, 6, p.y - 4);
+    if (gridStep < 30) {
+      for (let lon = minLon; lon <= maxLon; lon += gridStep) {
+        const p = map.project([lon, bounds.getCenter().lat]);
+        ctx.beginPath();
+        ctx.moveTo(p.x, 0);
+        ctx.lineTo(p.x, rect.height);
+        ctx.stroke();
+        ctx.fillText(`${Math.abs(lon).toFixed(dec)}${lon >= 0 ? "e" : "w"}`, p.x + 3, rect.height - 6);
+      }
+      for (let lat = minLat; lat <= maxLat; lat += gridStep) {
+        const p = map.project([bounds.getCenter().lng, lat]);
+        ctx.beginPath();
+        ctx.moveTo(0, p.y);
+        ctx.lineTo(rect.width, p.y);
+        ctx.stroke();
+        ctx.fillText(`${Math.abs(lat).toFixed(dec)}${lat >= 0 ? "n" : "s"}`, 6, p.y - 4);
+      }
     }
 
     const centerPt = map.project([bounds.getCenter().lng, bounds.getCenter().lat]);
@@ -642,11 +761,16 @@ export const SvarogMap2D: React.FC<Props> = ({
       style: buildBasemapStyle(styleInitRef.current),
       center: [119.35, 24.35],
       zoom: 7.3,
+      minZoom: 0.8,
       attributionControl: false,
     });
     mapRef.current = map;
 
     const redraw = () => drawRef.current();
+    map.on("style.load", () => {
+      map.setProjection({ type: styleInitRef.current === "warlock_globe" ? "globe" : "mercator" });
+      redraw();
+    });
     map.on("load", redraw);
     map.on("styledata", redraw);
     map.on("move", redraw);
@@ -673,6 +797,10 @@ export const SvarogMap2D: React.FC<Props> = ({
     if (!map || styleInitRef.current === basemap) return;
     styleInitRef.current = basemap;
     map.setStyle(buildBasemapStyle(basemap));
+    map.once("style.load", () => {
+      map.setProjection({ type: basemap === "warlock_globe" ? "globe" : "mercator" });
+      drawRef.current();
+    });
   }, [basemap]);
 
   useEffect(() => {
@@ -1005,13 +1133,21 @@ export const SvarogMap2D: React.FC<Props> = ({
         </div>
 
         <div className="editor-row">
+          <button
+            onClick={() => mapRef.current?.flyTo({ center: [105, 25], zoom: 1.5, duration: 550 })}
+            title="缩放到全球视角查看离线世界地图"
+          >
+            全球视图
+          </button>
           <select
             value={basemap}
             onChange={(e) => onChangeBasemap(e.target.value as BasemapMode)}
             title="切换底图图层"
           >
-            <option value="offline_coast">离线海岸线底图</option>
-            <option value="grid_only">纯网格战术底图</option>
+            <option value="warlock_tactical">Warlock 全球战术图 (离线)</option>
+            <option value="warlock_globe">Warlock 3D 地球 (离线)</option>
+            <option value="offline_coast">暗色矢量全球图 (离线)</option>
+            <option value="grid_only">纯经纬网格</option>
             <option value="online_dark">在线暗色矢量图 (Carto)</option>
           </select>
         </div>

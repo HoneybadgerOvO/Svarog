@@ -1,0 +1,16 @@
+2026-12-15 15:17:56 file main.txt
+2026-12-15 15:17:56 file types/signatures.txt
+2026-12-15 15:17:56 file types/sensors.txt
+2026-12-15 15:17:56 file types/weapons.txt
+2026-12-15 15:17:56 file behaviors/behaviors.txt
+2026-12-15 15:17:56 file types/platform_types.txt
+2026-12-15 15:17:56 file zones/zones.txt
+2026-12-15 15:17:56 file routes/routes.txt
+2026-12-15 15:17:56 file forces/blue_platforms.txt
+2026-12-15 15:17:56 file forces/red_platforms.txt
+2026-12-15 15:17:56 file scripts/events.txt
+2026-12-15 15:17:56 file config/simulation.txt
+2026-12-15 15:17:56 AER output file: output/bvr_air_combat_demo.aer
+2026-12-15 15:17:56 Event output file: output/bvr_air_combat_demo.evt
+2026-12-15 15:17:56 start 1
+2026-12-15 15:17:57 complete 900.001 0.108 0.109

@@ -181,6 +181,7 @@ export interface AfsimValidationResult {
 
 export interface SvarogConfig {
   mission_exe_path: string;
+  warlock_exe_path?: string;
   library_paths: string[];
   last_output_dir: string;
   recent_projects?: string[];

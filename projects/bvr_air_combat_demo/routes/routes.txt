@@ -1,0 +1,43 @@
+// ============================================================================
+// Svarog Generated AFSIM 2.9 Routes (routes/routes.txt)
+// ============================================================================
+
+route RT_Blue_F16C_Lead
+   position 24.380n 118.400e altitude 8500 m msl speed 260 m/s
+   position 24.400n 119.000e altitude 8500 m msl speed 260 m/s
+   position 24.420n 119.580e altitude 8500 m msl speed 270 m/s
+end_route
+
+route RT_Blue_E2D_AEW
+   label START
+   position 24.220n 117.900e altitude 9000 m msl speed 180 m/s
+   position 24.420n 117.980e altitude 9000 m msl speed 180 m/s
+   position 24.220n 118.080e altitude 9000 m msl speed 180 m/s
+   goto START
+end_route
+
+route RT_Blue_F16C_Lead_W2
+   position 24.3546n 118.3721e altitude 8500 m msl speed 260 m/s
+   position 24.3746n 118.9721e altitude 8500 m msl speed 260 m/s
+   position 24.3946n 119.5521e altitude 8500 m msl speed 270 m/s
+end_route
+
+route RT_Red_J16_Lead
+   position 24.460n 120.450e altitude 9000 m msl speed 265 m/s
+   position 24.460n 119.850e altitude 9000 m msl speed 265 m/s
+   position 24.440n 119.150e altitude 9000 m msl speed 270 m/s
+end_route
+
+route RT_Red_KJ500_AEW
+   label START
+   position 24.300n 120.880e altitude 9200 m msl speed 170 m/s
+   position 24.500n 120.800e altitude 9200 m msl speed 170 m/s
+   position 24.300n 120.700e altitude 9200 m msl speed 170 m/s
+   goto START
+end_route
+
+route RT_Red_J16_Lead_W2
+   position 24.4854n 120.478e altitude 9000 m msl speed 265 m/s
+   position 24.4854n 119.878e altitude 9000 m msl speed 265 m/s
+   position 24.4654n 119.1779e altitude 9000 m msl speed 270 m/s
+end_route

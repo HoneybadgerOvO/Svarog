@@ -15,9 +15,11 @@ import { SvarogDoeWorkspace } from "./components/SvarogDoeWorkspace";
 import { SvarogLibraryWorkspace } from "./components/SvarogLibraryWorkspace";
 import { SvarogMenuBar } from "./components/SvarogMenuBar";
 import {
+  clampLayout,
   LAYOUT_PRESETS,
   type LayoutPresetId,
   type LayoutState,
+  type LayoutUpdater,
   loadLayoutState,
   saveLayoutState,
 } from "./components/ResizableLayout";
@@ -63,6 +65,7 @@ export const App: React.FC = () => {
   const [libraryItems, setLibraryItems] = useState<AfsimLibraryItem[]>([]);
   const [svarogConfig, setSvarogConfig] = useState<SvarogConfig>({
     mission_exe_path: "",
+    warlock_exe_path: "",
     library_paths: [],
     last_output_dir: "",
     recent_projects: [],
@@ -420,6 +423,78 @@ export const App: React.FC = () => {
     }
   }, [svarogConfig]);
 
+  const handlePickWarlockExe = useCallback(async () => {
+    if (!isTauriRuntime()) {
+      setGlobalStatus("仅 Tauri 桌面端支持调用 Windows 资源管理器选择 warlock.exe");
+      return;
+    }
+    try {
+      const refPath = svarogConfig.warlock_exe_path || svarogConfig.mission_exe_path || "";
+      const initialDir = refPath ? refPath.replace(/[\\/][^\\/]+$/, "") : undefined;
+      const chosen = await pickFile(
+        "选择本机 AFSIM warlock.exe",
+        "AFSIM 可执行程序 (*.exe)",
+        "*.exe",
+        initialDir
+      );
+      if (!chosen) return;
+      const nextCfg = { ...svarogConfig, warlock_exe_path: chosen };
+      setSvarogConfig(nextCfg);
+      await tauriInvoke("save_svarog_config", { config: nextCfg });
+      setGlobalStatus(`已配置 warlock.exe: ${chosen}`);
+    } catch (e) {
+      setGlobalStatus(String(e));
+    }
+  }, [svarogConfig]);
+
+  const handleLaunchWarlock = useCallback(
+    async (saveFirst = true) => {
+      if (!isTauriRuntime()) {
+        setGlobalStatus("仅 Tauri 桌面端支持启动本地 AFSIM Warlock");
+        return;
+      }
+      try {
+        let targetDir = currentProjectDir;
+        if (saveFirst) {
+          const filesMap = generateAfsimProjectFiles(project);
+          const val = await tauriInvoke<AfsimValidationResult>("validate_afsim_project", {
+            files: filesMap,
+            externalPaths: project.config.externalFilePaths,
+            exportMode: project.config.exportMode,
+          });
+          if (!val.ok) {
+            setGlobalStatus(`启动 Warlock 已中止：存在 ${val.errors.length} 个 WSF 校验错误（${val.errors[0]}）`);
+            setTab("runner");
+            return;
+          }
+          const saveRes = await tauriInvoke<SaveProjectResult>("save_afsim_project", {
+            projectName: project.config.projectName,
+            files: filesMap,
+            customDir: currentProjectDir,
+          });
+          targetDir = saveRes.saved_dir;
+          setCurrentProjectDir(saveRes.saved_dir);
+          void syncDirFingerprint(saveRes.saved_dir);
+          recordRecentProject(saveRes.saved_dir);
+          refreshProjects();
+        }
+        const launchRes = await tauriInvoke<{ ok: boolean; pid: number; command: string; message: string }>(
+          "launch_afsim_warlock",
+          {
+            projectName: project.config.projectName,
+            warlockExe: svarogConfig.warlock_exe_path || "",
+            missionExe: svarogConfig.mission_exe_path || "",
+            projectDir: targetDir,
+          }
+        );
+        setGlobalStatus(launchRes.message);
+      } catch (e) {
+        setGlobalStatus(String(e));
+      }
+    },
+    [project, currentProjectDir, svarogConfig, syncDirFingerprint, recordRecentProject, refreshProjects]
+  );
+
   const handleAddLibraryDir = useCallback(async () => {
     if (!isTauriRuntime()) {
       setGlobalStatus("仅 Tauri 桌面端支持浏览本地类型库目录");
@@ -520,10 +595,14 @@ export const App: React.FC = () => {
     handleDeleteSelected,
   ]);
 
-  const handleChangeLayout = useCallback((next: LayoutState) => {
-    setLayout(next);
-    saveLayoutState(next);
-    window.setTimeout(() => window.dispatchEvent(new Event("resize")), 20);
+  const handleChangeLayout = useCallback((updater: LayoutUpdater) => {
+    setLayout((prev) => {
+      const raw = typeof updater === "function" ? updater(prev) : updater;
+      const next = clampLayout(raw);
+      saveLayoutState(next);
+      return next;
+    });
+    window.setTimeout(() => window.dispatchEvent(new Event("resize")), 16);
   }, []);
 
   useEffect(() => {
@@ -635,6 +714,8 @@ export const App: React.FC = () => {
           setGlobalStatus("已重新载入海峡防空示范工程");
         }}
         onPickMissionExe={() => void handlePickMissionExe()}
+        onPickWarlockExe={() => void handlePickWarlockExe()}
+        onLaunchWarlock={() => void handleLaunchWarlock(true)}
         onAddLibraryDir={() => void handleAddLibraryDir()}
         onRunValidation={() => void handleRunValidation()}
       />
@@ -698,6 +779,7 @@ export const App: React.FC = () => {
           onRefreshProjects={refreshProjects}
           onOpenRunner={() => setTab("runner")}
           onOpenTriggers={() => setTab("triggers")}
+          onLaunchWarlock={() => void handleLaunchWarlock(true)}
           onMenuNew={handleNewProject}
           onMenuOpenDir={() => void handleOpenProjectDir()}
           onMenuImportTxt={() => void handleImportEntryTxt()}
@@ -749,6 +831,8 @@ export const App: React.FC = () => {
           svarogConfig={svarogConfig}
           onChangeConfig={setSvarogConfig}
           onPickMissionExe={() => void handlePickMissionExe()}
+          onPickWarlockExe={() => void handlePickWarlockExe()}
+          onLaunchWarlock={(saveFirst) => handleLaunchWarlock(saveFirst)}
           onSavedProject={(dir) => {
             if (dir) {
               setCurrentProjectDir(dir);
